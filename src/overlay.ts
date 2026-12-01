@@ -119,6 +119,9 @@ html.xnote-sheet-wide #xnote-cover { width: ${WIDTH}; border-radius: ${POP.radiu
 }
 #xnote-cover [data-tip]:hover::after { opacity: 1; transition: opacity 0.1s 0.4s; }
 html.xnote-sheet [data-testid="sidebarColumn"] { display: none !important; }
+/* X's tip "Go to the next post from here" is placed for its full-window viewer: in the popup it
+   lies over the slide button, out of place, and stays. Its pointer is the one mark it has. */
+html.xnote-overlay #layers [role="tooltip"]:has(path[d="M22 17H2L12 6l10 11z"]) { display: none !important; }
 /* The collapsed post on the right, and its "Show more" in the look of X's own. */
 html.xnote-sheet main .xnote-collapsed { max-height: var(--xnote-collapsed) !important; overflow: hidden !important; }
 #xnote-cover .xnote-show-more { display: none; }
