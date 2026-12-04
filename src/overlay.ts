@@ -87,6 +87,33 @@ html.xnote-sheet-wide #xnote-cover { width: ${WIDTH}; border-radius: ${POP.radiu
 .xnote-cover-text.xnote-cover-article { display: block; padding: 64px 48px 24px; }
 .xnote-cover-article > * { width: min(640px, 100%); margin: 0 auto !important; font-size: inherit !important; line-height: inherit !important; }
 .xnote-cover-article [role="group"]:has([data-testid="like"], [data-testid="unlike"]) { display: none !important; }
+/* The contents of an article, at the left of the cover: a bar per heading, longer for the
+   heading being read; under the pointer, or pinned, the headings by name. */
+.xnote-toc { position: absolute; left: 16px; top: 64px; z-index: 1; max-height: calc(100% - 128px); display: flex; flex-direction: column; border-radius: 12px; }
+.xnote-toc[hidden] { display: none; }
+.xnote-toc-head { display: none; align-items: center; justify-content: space-between; padding: 8px 8px 0 16px; font-weight: 700; font-size: 15px; }
+.xnote-toc-head button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9999px; background: none; color: inherit; cursor: pointer; }
+.xnote-toc-head button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.xnote-toc-head button[aria-pressed="true"] { color: rgb(29, 155, 240); }
+.xnote-toc-head svg { width: 18px; height: 18px; fill: currentColor; }
+.xnote-toc ol { list-style: none; margin: 0; padding: 8px 4px; overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; }
+.xnote-toc li button { display: block; width: 16px; height: 3px; padding: 0; border: 0; border-radius: 2px; background: color-mix(in srgb, currentColor 25%, transparent); color: inherit; font: inherit; font-size: 0; cursor: pointer; transition: width 0.15s; }
+.xnote-toc li.xnote-toc-h2 button { width: 11px; }
+.xnote-toc li.xnote-toc-h3 button { width: 7px; }
+.xnote-toc li.xnote-toc-on button { width: 24px; background: rgb(29, 155, 240); }
+.xnote-toc:is(:hover, .xnote-toc-open) { width: 232px; background: var(--xnote-bg); box-shadow: rgba(101, 119, 134, 0.2) 0 0 15px, rgba(101, 119, 134, 0.15) 0 0 3px 1px; }
+.xnote-toc:is(:hover, .xnote-toc-open) .xnote-toc-head { display: flex; }
+.xnote-toc:is(:hover, .xnote-toc-open) ol { gap: 0; }
+.xnote-toc:is(:hover, .xnote-toc-open) li button {
+  width: 100%; height: auto; padding: 6px 12px; border-radius: 8px; background: none; text-align: left;
+  font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: none;
+}
+.xnote-toc:is(:hover, .xnote-toc-open) li.xnote-toc-h2 button { padding-left: 24px; }
+.xnote-toc:is(:hover, .xnote-toc-open) li.xnote-toc-h3 button { padding-left: 36px; }
+.xnote-toc:is(:hover, .xnote-toc-open) li button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.xnote-toc:is(:hover, .xnote-toc-open) li.xnote-toc-on button { color: rgb(29, 155, 240); font-size: 16px; font-weight: 700; }
+/* Pinned, the contents take the left of the cover and the article moves aside for them. */
+#xnote-cover:has(.xnote-toc-open:not([hidden])) .xnote-cover-article { padding-left: 264px; }
 /* A video of the cover, in the place of the copy of X's player. */
 .xnote-cover-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 .xnote-cover-actions { flex: none; height: 48px; display: flex; align-items: center; justify-content: center; }
@@ -166,6 +193,15 @@ function playable(player: Element | undefined) {
 const CLOSE_ICON = 'M10.59 12 4.54 5.96l1.42-1.42L12 10.59l6.04-6.05 1.42 1.42L13.41 12l6.05 6.04-1.42 1.42L12 13.41l-6.04 6.05-1.42-1.42L10.59 12z'
 const HIDE_ICON = 'M11.59 12L3.54 3.96l1.42-1.42L14.41 12l-9.45 9.46-1.42-1.42L11.59 12zm7 0l-8.05-8.04 1.42-1.42L21.41 12l-9.45 9.46-1.42-1.42L18.59 12z'
 const SHOW_ICON = 'M12.04 2.54l1.42 1.42L5.41 12l8.05 8.04-1.42 1.42L2.59 12l9.45-9.46zm7 0l1.42 1.42L12.41 12l8.05 8.04-1.42 1.42L9.59 12l9.45-9.46z'
+const PIN_ICON = 'M7 4.5C7 3.12 8.12 2 9.5 2h5C15.88 2 17 3.12 17 4.5v5.26L20.12 16H13v5l-1 2-1-2v-5H3.88L7 9.76V4.5z'
+const HEADINGS = 'h1, h2, h3'
+
+/** The heading being read: the last one whose top is at or above the reading line. */
+export function readingIndex(tops: number[], line: number) {
+  let index = 0
+  tops.forEach((top, at) => { if (top <= line) index = at })
+  return index
+}
 
 /**
  * The post that an article or a quoted post shows. A quoted post has no link to itself in the
@@ -292,6 +328,20 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       })
       sheet.source = text
       words.scrollTop = top
+      // The contents: one entry per heading of an article; a post or a short article has none.
+      const toc = sheet.cover.querySelector<HTMLElement>('.xnote-toc')!
+      const heads = article ? [...words.querySelectorAll(HEADINGS)] : []
+      toc.hidden = heads.length < 2
+      toc.querySelector('ol')!.replaceChildren(...heads.map((head) => {
+        const item = document.createElement('li')
+        item.className = `xnote-toc-${head.tagName.toLowerCase()}`
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.textContent = head.textContent
+        item.append(button)
+        return item
+      }))
+      markToc()
       const length = text.textContent?.length ?? 0
       sheet.cover.style.setProperty('--xnote-cover-font', length < 60 ? '40px' : length < 240 ? '28px' : '20px')
     }
@@ -312,6 +362,18 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
   // "Close" leaves the sheet in one step, however many replies the user opened inside it.
   const closeAll = () => {
     if (sheet?.shown && !sheet.closing) history.go(-Math.max(1, sheet.trail.length))
+  }
+
+  const headTop = (words: HTMLElement, head: Element) =>
+    head.getBoundingClientRect().top - words.getBoundingClientRect().top + words.scrollTop
+  /** Marks the heading being read: the one a third of the way down, or the last at the end. */
+  const markToc = () => {
+    if (!sheet) return
+    const words = sheet.cover.firstElementChild as HTMLElement
+    const end = words.scrollTop + words.clientHeight >= words.scrollHeight - 2
+    const tops = [...words.querySelectorAll(HEADINGS)].map((head) => headTop(words, head))
+    const on = readingIndex(tops, end ? Infinity : words.scrollTop + words.clientHeight / 3)
+    sheet.cover.querySelectorAll('.xnote-toc li').forEach((item, at) => item.classList.toggle('xnote-toc-on', at === on))
   }
 
   let wide = false // the side column is hidden; kept for the next sheet, as X's viewer does
@@ -393,6 +455,35 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
     }
     tools.append(toolButton(t('close'), CLOSE_ICON, closeAll), side)
     cover.append(words, bar, tools)
+    const toc = document.createElement('nav')
+    toc.className = 'xnote-toc'
+    toc.hidden = true
+    toc.setAttribute('aria-label', t('toc'))
+    const tocHead = document.createElement('div')
+    tocHead.className = 'xnote-toc-head'
+    tocHead.textContent = t('toc')
+    const pin = toolButton('', PIN_ICON, () => {
+      store.set('articleTocPinned', !store.get().articleTocPinned)
+      showPin()
+    })
+    const showPin = () => {
+      const pinned = store.get().articleTocPinned
+      toc.classList.toggle('xnote-toc-open', pinned)
+      pin.setAttribute('aria-pressed', String(pinned))
+      for (const name of ['aria-label', 'data-tip']) pin.setAttribute(name, t(pinned ? 'tocUnpin' : 'articleTocPinned'))
+    }
+    showPin()
+    tocHead.append(pin)
+    const list = document.createElement('ol')
+    // An entry is the n-th heading of the copy on the cover.
+    list.addEventListener('click', (event) => {
+      const item = (event.target as Element).closest('li')
+      const head = item && words.querySelectorAll(HEADINGS)[[...list.children].indexOf(item)]
+      if (head) words.scrollTo({ top: headTop(words, head) - 24, behavior: 'smooth' })
+    })
+    toc.append(tocHead, list)
+    cover.append(toc)
+    words.addEventListener('scroll', markToc, { passive: true })
     if (sheet) releaseBackdrop(sheet.backdrop) // a sheet that was still closing
     // The right side shows as many lines of the post as its card did; an article, a few.
     const cardText = post.querySelector<HTMLElement>('[data-testid="tweetText"]')

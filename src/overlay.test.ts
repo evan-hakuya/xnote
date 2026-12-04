@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { postOf, routerOf, snapshotOf } from './overlay.ts'
+import { postOf, readingIndex, routerOf, snapshotOf } from './overlay.ts'
+
+test('the heading being read is the last one at or above the reading line', () => {
+  assert.equal(readingIndex([0, 500, 1200], -10), 0)
+  assert.equal(readingIndex([0, 500, 1200], 500), 1)
+  assert.equal(readingIndex([0, 500, 1200], 900), 1)
+  assert.equal(readingIndex([0, 500, 1200], Infinity), 2)
+})
 
 test('the backdrop clones visible grid cells only, including both viewport edges', () => {
   const copies: string[] = []

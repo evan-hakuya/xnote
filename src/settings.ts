@@ -60,6 +60,7 @@ export const defaults = {
   shareAllColumn: false, // all images in a column instead of a row
   shareHideReplies: '', // '', 'on' or 'off': '' follows hideThreadReplies
   shareHideQuote: '', // '', 'on' or 'off': '' follows hideQuotes
+  articleTocPinned: false, // the contents of an article on the cover stay open; set by its pin
   hideUpsells: true,
   hideSidebarContent: true,
   birdLogo: true,
