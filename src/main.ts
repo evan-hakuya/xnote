@@ -8,6 +8,7 @@ import { installResume } from './resume.ts'
 import { installDock } from './dock.ts'
 import { installNavToggle } from './navtoggle.ts'
 import { installShareImage } from './share-image.ts'
+import { installPageToc } from './toc.ts'
 import { createStore } from './settings.ts'
 import { installTweaks } from './tweaks.ts'
 
@@ -28,3 +29,4 @@ installPanel(store, () => (masonry.isBroken() ? 'masonryBroken' : null), resume)
 installDock(store, resume)
 installNavToggle(store)
 installShareImage(store)
+installPageToc(store)

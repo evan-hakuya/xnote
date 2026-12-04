@@ -14,6 +14,11 @@ export function isMediaLayer(pathname: string) {
   return /\/status\/\d+\/(photo|video)\/\d+$/.test(pathname)
 }
 
+/** X's focus page of a long-form article, at `/<user>/article/<id>`. */
+export function isArticlePage(pathname: string) {
+  return /^\/[^/]+\/article\/\d+$/.test(pathname)
+}
+
 /**
  * Says which kind of feed a path shows. `'keep'` means a layer route: the page below it is
  * unknown from the path alone, so the caller must leave its current state as it is.

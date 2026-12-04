@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { postOf, readingIndex, routerOf, snapshotOf } from './overlay.ts'
+import { postOf, routerOf, snapshotOf } from './overlay.ts'
+import { readingIndex } from './toc.ts'
 
 test('the heading being read is the last one at or above the reading line', () => {
   assert.equal(readingIndex([0, 500, 1200], -10), 0)

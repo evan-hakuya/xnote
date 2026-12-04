@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { feedKind, isMediaLayer } from './route.ts'
+import { feedKind, isArticlePage, isMediaLayer } from './route.ts'
+
+test('recognises the focus page of an article', () => {
+  assert.equal(isArticlePage('/Khazix0918/article/2124680457623425334'), true)
+  assert.equal(isArticlePage('/Khazix0918/status/2124680457623425334'), false)
+  assert.equal(isArticlePage('/i/article/123/media'), false)
+})
 
 test('recognises the media viewer', () => {
   assert.equal(isMediaLayer('/evan_hakuya/status/123/photo/1'), true)

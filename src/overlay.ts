@@ -3,8 +3,9 @@ import { installGallerySwipe } from './gallery-swipe.ts'
 import { entityMedia } from './media-preview.ts'
 import { addStyle, onPageChange, queuePageCheck } from './page.ts'
 import { fibers } from './react.ts'
-import { feedKind, isMediaLayer } from './route.ts'
+import { feedKind, isArticlePage, isMediaLayer } from './route.ts'
 import type { Store } from './settings.ts'
+import { createToc } from './toc.ts'
 
 // The detail overlay is one popup size for every post: media or cover on the left, the post and
 // its replies in a side column on the right.
@@ -87,42 +88,7 @@ html.xnote-sheet-wide #xnote-cover { width: ${WIDTH}; border-radius: ${POP.radiu
 .xnote-cover-text.xnote-cover-article { display: block; padding: 64px 48px 24px; }
 .xnote-cover-article > * { width: min(640px, 100%); margin: 0 auto !important; font-size: inherit !important; line-height: inherit !important; }
 .xnote-cover-article [role="group"]:has([data-testid="like"], [data-testid="unlike"]) { display: none !important; }
-/* The contents of an article, at the left of the cover, after Winc's: a dash per entry, dark for
-   what was read, blue and longer for the heading being read. Under the pointer the names show on a
-   card; pinned, they lie flat beside the article. The first entry is the title, with the pin. */
-.xnote-toc {
-  position: absolute; left: 16px; top: 64px; z-index: 1; box-sizing: border-box; width: 52px; max-height: calc(100% - 128px);
-  display: flex; flex-direction: column; padding: 6px; border-radius: 12px;
-  background: transparent; box-shadow: transparent 0 0 15px, transparent 0 0 3px 1px;
-  transition: width 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
-}
-.xnote-toc[hidden] { display: none; }
-.xnote-toc-head { display: flex; align-items: center; }
-.xnote-toc ol { list-style: none; margin: 0; padding: 0; overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; }
-.xnote-toc-head { margin-bottom: 8px; }
-.xnote-toc-entry {
-  --dash: 14px; display: flex; align-items: center; flex: 1; min-width: 0; padding: 0 8px; border: 0; border-radius: 8px;
-  background: none; color: inherit; font: inherit; font-size: 0; text-align: left; cursor: pointer;
-}
-.xnote-toc-entry::before { content: ''; flex: none; width: var(--dash); height: 2px; border-radius: 1px; background: color-mix(in srgb, currentColor 30%, transparent); }
-.xnote-toc-head .xnote-toc-entry::before, .xnote-toc-read .xnote-toc-entry::before { background: color-mix(in srgb, currentColor 75%, transparent); }
-.xnote-toc-on .xnote-toc-entry { --dash: 24px; }
-.xnote-toc-on .xnote-toc-entry::before { background: rgb(29, 155, 240); }
-.xnote-toc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.xnote-toc-head > button:last-child { display: none; flex: none; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 9999px; background: none; color: color-mix(in srgb, currentColor 40%, transparent); cursor: pointer; }
-.xnote-toc-head > button:last-child[aria-pressed="true"] { color: rgb(29, 155, 240); }
-.xnote-toc-head svg { width: 16px; height: 16px; fill: currentColor; }
-.xnote-toc:is(:hover, .xnote-toc-open) { width: 248px; }
-.xnote-toc:hover:not(.xnote-toc-open) { background: var(--xnote-bg); box-shadow: rgba(101, 119, 134, 0.2) 0 0 15px, rgba(101, 119, 134, 0.15) 0 0 3px 1px; }
-.xnote-toc:is(:hover, .xnote-toc-open) :is(ol, .xnote-toc-head) { gap: 0; margin: 0; }
-.xnote-toc:is(:hover, .xnote-toc-open) .xnote-toc-head > button:last-child { display: grid; }
-.xnote-toc:is(:hover, .xnote-toc-open) .xnote-toc-entry { padding: 4px 8px; font-size: 14px; line-height: 20px; }
-.xnote-toc:is(:hover, .xnote-toc-open) .xnote-toc-entry::before { margin-right: calc(36px - var(--dash)); }
-.xnote-toc:is(:hover, .xnote-toc-open) .xnote-toc-h2 .xnote-toc-name { padding-left: 24px; }
-.xnote-toc:is(:hover, .xnote-toc-open) .xnote-toc-h3 .xnote-toc-name { padding-left: 48px; }
-.xnote-toc:is(:hover, .xnote-toc-open) .xnote-toc-entry:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
-.xnote-toc-on .xnote-toc-name { font-weight: 700; }
-/* Pinned, the article moves aside for the contents. */
+/* Pinned, the article moves aside for the contents (toc.ts). */
 #xnote-cover:has(.xnote-toc-open:not([hidden])) .xnote-cover-article { padding-left: 280px; }
 /* The article slides aside only when the pin is used, not when an article opens already pinned. */
 #xnote-cover.xnote-toc-moving .xnote-cover-article { transition: padding-left 0.25s ease; }
@@ -205,27 +171,8 @@ function playable(player: Element | undefined) {
 const CLOSE_ICON = 'M10.59 12 4.54 5.96l1.42-1.42L12 10.59l6.04-6.05 1.42 1.42L13.41 12l6.05 6.04-1.42 1.42L12 13.41l-6.04 6.05-1.42-1.42L10.59 12z'
 const HIDE_ICON = 'M11.59 12L3.54 3.96l1.42-1.42L14.41 12l-9.45 9.46-1.42-1.42L11.59 12zm7 0l-8.05-8.04 1.42-1.42L21.41 12l-9.45 9.46-1.42-1.42L18.59 12z'
 const SHOW_ICON = 'M12.04 2.54l1.42 1.42L5.41 12l8.05 8.04-1.42 1.42L2.59 12l9.45-9.46zm7 0l1.42 1.42L12.41 12l8.05 8.04-1.42 1.42L9.59 12l9.45-9.46z'
-const PIN_ICON = 'M7 4.5C7 3.12 8.12 2 9.5 2h5C15.88 2 17 3.12 17 4.5v5.26L20.12 16H13v5l-1 2-1-2v-5H3.88L7 9.76V4.5z'
-const HEADINGS = 'h1, h2, h3'
-
-/** An entry of the contents: a dash, then the name, which shows when the contents open. */
-function tocEntry(name: string) {
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.className = 'xnote-toc-entry'
-  const text = document.createElement('span')
-  text.className = 'xnote-toc-name'
-  text.textContent = name
-  button.append(text)
-  return button
-}
-
-/** The heading being read: the last one whose top is at or above the reading line. */
-export function readingIndex(tops: number[], line: number) {
-  let index = 0
-  tops.forEach((top, at) => { if (top <= line) index = at })
-  return index
-}
+// The close button of X's focus page of an article. It has no name of its own.
+const FOCUS_EXIT = 'button:has(path[d^="M10.59 12L4.54 5.96"]):not(main *)'
 
 /**
  * The post that an article or a quoted post shows. A quoted post has no link to itself in the
@@ -265,6 +212,7 @@ type Sheet = {
   lines: number // how many lines of text the card showed, for the collapsed post on the right
   closing?: true
   source?: Element // what the cover's text is a copy of
+  toc: ReturnType<typeof createToc>
 }
 
 // Clone the path down to the grid shallowly so offscreen posts are never copied.
@@ -352,19 +300,7 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       })
       sheet.source = text
       words.scrollTop = top
-      // The contents: one entry per heading of an article; a post or a short article has none.
-      const toc = sheet.cover.querySelector<HTMLElement>('.xnote-toc')!
-      const heads = article ? [...words.querySelectorAll(HEADINGS)] : []
-      toc.hidden = heads.length < 2
-      toc.querySelector('.xnote-toc-head .xnote-toc-name')!.textContent =
-        article?.querySelector('[data-testid="twitter-article-title"]')?.textContent ?? ''
-      toc.querySelector('ol')!.replaceChildren(...heads.map((head) => {
-        const item = document.createElement('li')
-        item.className = `xnote-toc-${head.tagName.toLowerCase()}`
-        item.append(tocEntry(head.textContent ?? ''))
-        return item
-      }))
-      markToc()
+      sheet.toc.update(article ? words : null)
       const length = text.textContent?.length ?? 0
       sheet.cover.style.setProperty('--xnote-cover-font', length < 60 ? '40px' : length < 240 ? '28px' : '20px')
     }
@@ -385,21 +321,6 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
   // "Close" leaves the sheet in one step, however many replies the user opened inside it.
   const closeAll = () => {
     if (sheet?.shown && !sheet.closing) history.go(-Math.max(1, sheet.trail.length))
-  }
-
-  const headTop = (words: HTMLElement, head: Element) =>
-    head.getBoundingClientRect().top - words.getBoundingClientRect().top + words.scrollTop
-  /** Marks the heading being read: the one a third of the way down, or the last at the end. */
-  const markToc = () => {
-    if (!sheet) return
-    const words = sheet.cover.firstElementChild as HTMLElement
-    const end = words.scrollTop + words.clientHeight >= words.scrollHeight - 2
-    const tops = [...words.querySelectorAll(HEADINGS)].map((head) => headTop(words, head))
-    const on = readingIndex(tops, end ? Infinity : words.scrollTop + words.clientHeight / 3)
-    sheet.cover.querySelectorAll('.xnote-toc li').forEach((item, at) => {
-      item.classList.toggle('xnote-toc-on', at === on)
-      item.classList.toggle('xnote-toc-read', at < on)
-    })
   }
 
   let wide = false // the side column is hidden; kept for the next sheet, as X's viewer does
@@ -481,44 +402,17 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
     }
     tools.append(toolButton(t('close'), CLOSE_ICON, closeAll), side)
     cover.append(words, bar, tools)
-    const toc = document.createElement('nav')
-    toc.className = 'xnote-toc'
-    toc.hidden = true
-    toc.setAttribute('aria-label', t('toc'))
-    const tocHead = document.createElement('div')
-    tocHead.className = 'xnote-toc-head'
-    const tocTitle = tocEntry('')
-    tocTitle.addEventListener('click', () => words.scrollTo({ top: 0, behavior: 'smooth' }))
-    const pin = toolButton('', PIN_ICON, () => {
-      store.set('articleTocPinned', !store.get().articleTocPinned)
+    const toc = createToc(store, words, () => {
       cover.classList.add('xnote-toc-moving')
       setTimeout(() => cover.classList.remove('xnote-toc-moving'), 300)
-      showPin()
     })
-    const showPin = () => {
-      const pinned = store.get().articleTocPinned
-      toc.classList.toggle('xnote-toc-open', pinned)
-      pin.setAttribute('aria-pressed', String(pinned))
-      for (const name of ['aria-label', 'data-tip']) pin.setAttribute(name, t(pinned ? 'tocUnpin' : 'articleTocPinned'))
-    }
-    showPin()
-    tocHead.append(tocTitle, pin)
-    const list = document.createElement('ol')
-    // An entry is the n-th heading of the copy on the cover.
-    list.addEventListener('click', (event) => {
-      const item = (event.target as Element).closest('li')
-      const head = item && words.querySelectorAll(HEADINGS)[[...list.children].indexOf(item)]
-      if (head) words.scrollTo({ top: headTop(words, head) - 24, behavior: 'smooth' })
-    })
-    toc.append(tocHead, list)
-    cover.append(toc)
-    words.addEventListener('scroll', markToc, { passive: true })
+    cover.append(toc.element)
     if (sheet) releaseBackdrop(sheet.backdrop) // a sheet that was still closing
     // The right side shows as many lines of the post as its card did; an article, a few.
     const cardText = post.querySelector<HTMLElement>('[data-testid="tweetText"]')
     const lineHeight = cardText ? parseFloat(getComputedStyle(cardText).lineHeight) : NaN
     const lines = cardText && lineHeight > 0 ? Math.max(1, Math.round(cardText.offsetHeight / lineHeight)) : 3
-    sheet = { backdrop, cover, from: location.pathname, top: scrollY, opened: Date.now(), shown: false, trail: [], lines }
+    sheet = { backdrop, cover, from: location.pathname, top: scrollY, opened: Date.now(), shown: false, trail: [], lines, toc }
     setCover(post)
     layers.prepend(backdrop, cover)
     const theme = getComputedStyle(document.body)
@@ -581,6 +475,12 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
   const syncSheet = () => {
     if (!sheet || sheet.closing) return
     const path = location.pathname
+    // X's focus page of an article, opened from the popup: the popup waits, out of sight, and
+    // shows again when the user leaves the focus page.
+    const away = sheet.shown && isArticlePage(path)
+    root.classList.toggle('xnote-sheet', !away)
+    sheet.backdrop.style.display = sheet.cover.style.display = away ? 'none' : ''
+    if (away) return
     if (/\/status\/\d+/.test(path) || (sheet.shown && feedKind(path) === 'keep')) {
       sheet.shown = true
       if (sheet.page?.path !== path) {
@@ -654,6 +554,14 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       const { enabled, detailOverlay } = store.get()
       const target = event.target
       if (forwarding || !enabled || !detailOverlay || !(target instanceof Element)) return
+
+      // X's close button of the focus page opens the post's page as a new page. Opened from the
+      // popup, the way back is one step back, to the popup.
+      if (sheet?.shown && !sheet.closing && isArticlePage(location.pathname) && target.closest(FOCUS_EXIT)) {
+        event.preventDefault()
+        event.stopPropagation()
+        return history.back()
+      }
 
       // A click outside the popup closes it.
       if (target.matches(`html.xnote-overlay ${VIEWER}`)) return history.back()
