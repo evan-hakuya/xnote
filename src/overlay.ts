@@ -90,7 +90,12 @@ html.xnote-sheet-wide #xnote-cover { width: ${WIDTH}; border-radius: ${POP.radiu
 /* The contents of an article, at the left of the cover, after Winc's: a dash per entry, dark for
    what was read, blue and longer for the heading being read. Under the pointer the names show on a
    card; pinned, they lie flat beside the article. The first entry is the title, with the pin. */
-.xnote-toc { position: absolute; left: 16px; top: 64px; z-index: 1; box-sizing: border-box; max-height: calc(100% - 128px); display: flex; flex-direction: column; padding: 6px; border-radius: 12px; }
+.xnote-toc {
+  position: absolute; left: 16px; top: 64px; z-index: 1; box-sizing: border-box; width: 52px; max-height: calc(100% - 128px);
+  display: flex; flex-direction: column; padding: 6px; border-radius: 12px;
+  background: transparent; box-shadow: transparent 0 0 15px, transparent 0 0 3px 1px;
+  transition: width 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
 .xnote-toc[hidden] { display: none; }
 .xnote-toc-head { display: flex; align-items: center; }
 .xnote-toc ol { list-style: none; margin: 0; padding: 0; overflow: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; }
@@ -119,6 +124,8 @@ html.xnote-sheet-wide #xnote-cover { width: ${WIDTH}; border-radius: ${POP.radiu
 .xnote-toc-on .xnote-toc-name { font-weight: 700; }
 /* Pinned, the article moves aside for the contents. */
 #xnote-cover:has(.xnote-toc-open:not([hidden])) .xnote-cover-article { padding-left: 280px; }
+/* The article slides aside only when the pin is used, not when an article opens already pinned. */
+#xnote-cover.xnote-toc-moving .xnote-cover-article { transition: padding-left 0.25s ease; }
 /* A video of the cover, in the place of the copy of X's player. */
 .xnote-cover-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 .xnote-cover-actions { flex: none; height: 48px; display: flex; align-items: center; justify-content: center; }
@@ -484,6 +491,8 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
     tocTitle.addEventListener('click', () => words.scrollTo({ top: 0, behavior: 'smooth' }))
     const pin = toolButton('', PIN_ICON, () => {
       store.set('articleTocPinned', !store.get().articleTocPinned)
+      cover.classList.add('xnote-toc-moving')
+      setTimeout(() => cover.classList.remove('xnote-toc-moving'), 300)
       showPin()
     })
     const showPin = () => {
