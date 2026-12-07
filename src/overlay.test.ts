@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { postOf, routerOf, snapshotOf } from './overlay.ts'
+import { newerViewer, postOf, routerOf, snapshotOf } from './overlay.ts'
+
+test('the link to the newer version of an edited post keeps to the viewer', () => {
+  const edits = ['1', '2']
+  assert.equal(newerViewer('/a/status/1/photo/2', '/a/status/2', edits), '/a/status/2/photo/2')
+  assert.equal(newerViewer('/a/status/1/video/1', '/a/status/2', edits), '/a/status/2/video/1')
+  assert.equal(newerViewer('/a/status/1/photo/1', '/a/status/3', edits), null)
+  assert.equal(newerViewer('/a/status/1/photo/1', '/a/status/2/photo/1', edits), null)
+  assert.equal(newerViewer('/a/status/1', '/a/status/2', edits), null)
+  assert.equal(newerViewer('/a/status/1/photo/1', '/a/status/2', undefined), null)
+})
 import { readingIndex } from './toc.ts'
 
 test('the heading being read is the last one at or above the reading line', () => {

@@ -198,6 +198,17 @@ export function routerOf(element: object): { push(path: string): void } | null {
   return null
 }
 
+/**
+ * In the viewer of an edited post, the same photo or video of the newer version that X's link
+ * `href` ("View the latest post") points to; null for any other link.
+ */
+export function newerViewer(pathname: string, href: string, edits: unknown) {
+  const shown = pathname.match(/^\/[^/]+\/status\/(\d+)(\/(?:photo|video)\/\d+)$/)
+  const id = href.match(/^\/[^/]+\/status\/(\d+)$/)?.[1]
+  if (!shown || !id || id === shown[1] || !Array.isArray(edits) || !edits.includes(id) || !edits.includes(shown[1])) return null
+  return href + shown[2]
+}
+
 type Sheet = {
   backdrop: HTMLElement
   cover: HTMLElement
@@ -554,6 +565,20 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       const { enabled, detailOverlay } = store.get()
       const target = event.target
       if (forwarding || !enabled || !detailOverlay || !(target instanceof Element)) return
+
+      // X's link to the newer version of an edited post opens its page: the newer version has the
+      // media too, so it opens in the viewer, at the same photo.
+      const link = target.closest<HTMLAnchorElement>(`html.xnote-overlay ${VIEWER} a[href*="/status/"]`)
+      if (link) {
+        const tweet = fibers(link.closest('article') ?? link).find((fiber) => fiber.memoizedProps?.tweet)?.memoizedProps.tweet
+        const path = newerViewer(location.pathname, link.getAttribute('href') ?? '', tweet?.edit_control?.edit_tweet_ids)
+        const router = path ? routerOf(link) : null
+        if (path && router) {
+          event.preventDefault()
+          event.stopPropagation()
+          return router.push(path)
+        }
+      }
 
       // X's close button of the focus page opens the post's page as a new page. Opened from the
       // popup, the way back is one step back, to the popup.
