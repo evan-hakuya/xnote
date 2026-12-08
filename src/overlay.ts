@@ -50,7 +50,7 @@ ${VIEWER} [aria-roledescription="carousel"] > .xnote-post-media-track > [role="l
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
-${VIEWER} [aria-roledescription="carousel"] > .xnote-toolbox { top: 56px; right: 12px; }
+${VIEWER} .xnote-toolbox { top: 56px; right: 12px; }
 
 /* A post without media has no viewer, so X shows its real post page and xnote lays that out as
    the same popup (the "sheet"). A still copy of the feed lies above the page, with a hole of the
@@ -537,43 +537,41 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
         swipe = installGallerySwipe(list, carousel)
       }
       swipe.sync()
-      if (!viewerToolbox || viewerToolbox.host !== carousel) {
-        viewerToolbox?.box.element.remove()
-        const readViewerData = () => {
-          const dialog = carousel.closest('[role="dialog"]')
-          const article = dialog?.querySelector('article')
-          const data = (article && mediaFromNode(article)) || mediaFromNode(carousel)
-          if (data) return data
-          return { items: [], ctx: contextFromPermalink(location.pathname) }
-        }
-        const currentIndex = () => {
-          const m = location.pathname.match(/\/(?:photo|video)\/(\d+)/)
-          return m ? Math.max(0, Number(m[1]) - 1) : 0
-        }
-        const box = createMediaToolbox({
-          store,
-          getTarget: () => {
-            const slides = [...list.querySelectorAll<HTMLElement>('[role="listitem"]')]
-            const slide = slides[currentIndex()] ?? slides[0]
-            return slide?.querySelector<HTMLElement>('img, video') ?? null
-          },
-          getCurrent: () => {
-            const { items } = readViewerData()
-            const idx = Math.min(currentIndex(), Math.max(0, items.length - 1))
-            return items[idx] ? { item: items[idx], index: idx } : undefined
-          },
-          getAll: () => readViewerData().items,
-          getContext: () => readViewerData().ctx,
-        })
-        carousel.append(box.element)
-        viewerToolbox = { host: carousel, box }
-      }
     } else if (swipe) {
       swipe.stop()
       swipe = undefined
+    }
+    // The toolbox sits on the media pane: the carousel of several media, or the pane of one.
+    const pane = enabled && isMediaLayer(location.pathname)
+      ? carousel ?? document.querySelector(`${VIEWER} [data-testid="swipe-to-dismiss"]`)?.parentElement ?? null
+      : null
+    if (pane && viewerToolbox?.host !== pane) {
       viewerToolbox?.box.element.remove()
-      viewerToolbox = undefined
-    } else if (viewerToolbox) {
+      const readViewerData = () => {
+        const article = pane.closest('[role="dialog"]')?.querySelector('article')
+        return (article && mediaFromNode(article)) || mediaFromNode(pane) || { items: [], ctx: contextFromPermalink(location.pathname) }
+      }
+      const currentIndex = () => {
+        const m = location.pathname.match(/\/(?:photo|video)\/(\d+)/)
+        return m ? Math.max(0, Number(m[1]) - 1) : 0
+      }
+      const box = createMediaToolbox({
+        store,
+        getTarget: () => {
+          const slides = [...pane.querySelectorAll<HTMLElement>('[role="listitem"]')]
+          return (slides[currentIndex()] ?? slides[0] ?? pane).querySelector<HTMLElement>('img, video')
+        },
+        getCurrent: () => {
+          const { items } = readViewerData()
+          const idx = Math.min(currentIndex(), Math.max(0, items.length - 1))
+          return items[idx] ? { item: items[idx], index: idx } : undefined
+        },
+        getAll: () => readViewerData().items,
+        getContext: () => readViewerData().ctx,
+      })
+      pane.append(box.element)
+      viewerToolbox = { host: pane, box }
+    } else if (!pane && viewerToolbox) {
       viewerToolbox.box.element.remove()
       viewerToolbox = undefined
     }
