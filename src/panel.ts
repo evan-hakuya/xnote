@@ -97,6 +97,7 @@ const hints: Partial<Record<keyof Settings, MessageKey>> = {
   hidePrompts: 'hidePromptsHint',
   bypassAge: 'bypassAgeHint',
   disableNfl: 'disableNflHint',
+  sheetCollapse: 'sheetCollapseHint',
 }
 
 const CSS = `
