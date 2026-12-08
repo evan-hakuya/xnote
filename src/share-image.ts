@@ -73,6 +73,7 @@ ${QUOTE_BOXES.map((box) => `.xnote-share-shot.no-quote ${box}`).join(',\n')} { d
 .xnote-share-side header button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .xnote-share-side header svg { width: 20px; height: 20px; fill: currentColor; }
 .xnote-share-side output { min-height: 20px; opacity: 0.8; }
+.xnote-share-item:hover { background-color: light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.03)) !important; }
 `
 
 /** `/user/status/123` → `user-123.png` */
@@ -394,7 +395,7 @@ export function installShareImage(store: Store) {
     const caret = document.querySelector<HTMLElement>('article [data-testid="caret"][aria-expanded="true"]')
     const article = caret?.closest('article')
     if (!menu || !article) return
-    const items = [...menu.querySelectorAll('[role="menuitem"]:not(.xnote-share-item)')]
+    const items = [...menu.querySelectorAll('[role="menuitem"]:not(.xnote-share-item):not(.xnote-dl-item)')]
     const last = items.at(-1)
     // X can fill the menu after the first render; keep ours at the end.
     const existing = menu.querySelector('.xnote-share-item')
@@ -403,6 +404,7 @@ export function installShareImage(store: Store) {
     const model = items.find((item) => item.tagName === 'DIV' && item.querySelector('svg path') && item.querySelector('span'))
     if (!model || !last) return
     const item = model.cloneNode(true) as HTMLElement
+    item.classList.remove('r-1panhkp')
     item.classList.add('xnote-share-item')
     item.removeAttribute('data-testid')
     item.querySelector('svg')!.innerHTML = `<g><path d="${PICTURE}"/></g>`

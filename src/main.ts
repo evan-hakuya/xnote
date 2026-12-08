@@ -1,5 +1,6 @@
 import { installFilters } from './filters.ts'
 import { installHoverPlay } from './hoverplay.ts'
+import { installMediaDownload } from './media-download.ts'
 import { installMediaPreview } from './media-preview.ts'
 import { installPanel } from './panel.ts'
 import { installMasonry } from './masonry.ts'
@@ -29,4 +30,5 @@ installPanel(store, () => (masonry.isBroken() ? 'masonryBroken' : null), resume)
 installDock(store, resume)
 installNavToggle(store)
 installShareImage(store)
+installMediaDownload(store)
 installPageToc(store)

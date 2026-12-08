@@ -51,6 +51,7 @@ const categories: { title: MessageKey; sections: Section[] }[] = [
       { title: 'subMedia', keys: ['mediaGrid'] },
       { title: 'subMediaZoom', keys: ['mediaCtrlPreview', 'mediaHoverPreview'] },
       { title: 'subHoverPlay', keys: ['hoverPlay'] },
+      { title: 'subDownload', keys: ['downloadExternal', 'downloadNameTemplate'] },
     ],
   },
   {
@@ -91,6 +92,7 @@ const hints: Partial<Record<keyof Settings, MessageKey>> = {
   twemoji: 'reloadHint',
   hideThreadReplies: 'shareSameHint',
   hideQuotes: 'shareSameHint',
+  downloadExternal: 'downloadExternalHint',
 }
 
 const CSS = `
@@ -130,7 +132,13 @@ const CSS = `
 #xnote-panel input { flex: none; font: inherit; accent-color: rgb(29, 155, 240); }
 #xnote-panel input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
 #xnote-panel input[type="number"] { width: 80px; }
-#xnote-panel input[type="text"] { width: 180px; }
+#xnote-panel label:has(> input[type="text"]) { flex-direction: column; align-items: stretch; gap: 8px; cursor: default; }
+#xnote-panel input[type="text"] { box-sizing: border-box; width: 100%; }
+#xnote-panel details { font-size: 13px; }
+#xnote-panel summary { width: max-content; opacity: 0.6; cursor: pointer; }
+#xnote-panel details dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 0; }
+#xnote-panel details :is(dt, dd) { margin: 0; }
+#xnote-panel details dt { font-family: ui-monospace, Menlo, monospace; }
 #xnote-panel [role="status"] { margin: 16px 0 0; color: rgb(244, 33, 46); }
 #xnote-panel textarea { box-sizing: border-box; width: 100%; height: 160px; margin-top: 8px; padding: 8px; resize: vertical;
   border: 1px solid rgb(128 128 128 / 0.3); border-radius: 8px; background: transparent; color: inherit; font: 12px/16px ui-monospace, Menlo, monospace; }
@@ -190,12 +198,13 @@ function row(store: Store, key: keyof Settings, cache?: Cache) {
     // Out-of-range and empty input is ignored until it becomes valid.
     input.addEventListener('input', () => input.validity.valid && input.value && store.set(key as KeysOf<number>, input.valueAsNumber))
   } else {
-    text.append(el('small', t('namesHint')))
+    if (key !== 'downloadNameTemplate') text.append(el('small', t('namesHint')))
     input.type = 'text'
     input.addEventListener('input', () => store.set(key as KeysOf<string>, input.value))
   }
   // Follow changes from elsewhere, such as an import; not while the user types in this field.
   store.subscribe((values) => {
+    if (key === 'downloadNameTemplate') label.hidden = values.downloadExternal
     if (document.activeElement === input) return
     const next = values[key]
     if (typeof next === 'boolean') input.checked = next
@@ -203,7 +212,24 @@ function row(store: Store, key: keyof Settings, cache?: Cache) {
     else input.value = next
   })
   label.append(text, input)
+  if (key === 'downloadNameTemplate') label.append(placeholders())
   return label
+}
+
+/** The placeholders of the download filename, folded until asked for. */
+function placeholders() {
+  const details = el('details')
+  const list = el('dl')
+  const rows: [string, MessageKey][] = [
+    ['{{authorID}}', 'phAuthorID'],
+    ['{{tweetID}}', 'phTweetID'],
+    ['{{index}}', 'phIndex'],
+    ['{{yyyy}} {{mm}} {{dd}}', 'phDate'],
+    ['{{hh}} {{min}} {{ss}}', 'phTime'],
+  ]
+  for (const [name, key] of rows) list.append(el('dt', name), el('dd', t(key)))
+  details.append(el('summary', t('downloadNameHint')), list)
+  return details
 }
 
 /** Export the settings as JSON to copy or download; import them from pasted text or a file. */

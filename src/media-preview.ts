@@ -1,4 +1,5 @@
 import { t } from './i18n.ts'
+import { contextFromPermalink, createMediaToolbox } from './media-download.ts'
 import { addStyle } from './page.ts'
 import { fibers } from './react.ts'
 import type { Store } from './settings.ts'
@@ -15,6 +16,7 @@ html:has(> body > dialog.xnote-media-preview[open]) { overflow:hidden !important
 .xnote-media-preview button svg { display:block; width:20px; height:20px; fill:currentColor; }
 .xnote-media-preview button:hover { background:rgb(48 48 48 / 90%); }
 .xnote-media-preview .close { top:12px; left:12px; }
+.xnote-media-preview .xnote-toolbox { top:12px; right:12px; }
 .xnote-media-preview :is(.prev, .next) { top:calc((100% - var(--counter-height)) / 2); transform:translateY(-50%); }
 .xnote-media-preview .prev { left:12px; }
 .xnote-media-preview .next { right:12px; }
@@ -62,7 +64,7 @@ function gallery(hit: Element) {
     const selected = items[index]
     if (selected) {
       const media = items.filter((m): m is Media => !!m)
-      return { media, index: media.indexOf(selected) }
+      return { media, index: media.indexOf(selected), ctx: contextFromPermalink(tweet.permalink, tweet.created_at) }
     }
   }
   const media: Media[] = []
@@ -76,7 +78,8 @@ function gallery(hit: Element) {
     if (tile === hit) selected = media.length
     media.push({ kind: video ? 'video' : 'photo', url: src, alt: img?.alt ?? '' })
   }
-  if (selected >= 0) return { media, index: selected }
+  const href = group.querySelector<HTMLAnchorElement>('a[href*="/status/"]')?.getAttribute('href') ?? undefined
+  if (selected >= 0) return { media, index: selected, ctx: contextFromPermalink(href) }
 }
 
 export function installMediaPreview(store: Store) {
@@ -137,11 +140,20 @@ export function installMediaPreview(store: Store) {
     const select = (next: number) => {
       const previous = slides[index]
       if (previous instanceof HTMLVideoElement) previous.pause()
+      toolbox.reset()
       index = next
       const active = slides[index]
       if (active instanceof HTMLVideoElement) void active.play().catch(() => {})
       counter.textContent = `${index + 1} / ${media.length}`
     }
+    const toolbox = createMediaToolbox({
+      store,
+      getTarget: () => slides[index] ?? null,
+      getCurrent: () => media[index] ? { item: { kind: media[index].kind, url: media[index].url }, index } : undefined,
+      getAll: () => media.map(m => ({ kind: m.kind, url: m.url })),
+      getContext: () => data.ctx,
+    })
+    box.append(toolbox.element)
     const show = (step: number) => {
       const next = (index + step + media.length) % media.length
       track.scrollLeft = next * track.clientWidth

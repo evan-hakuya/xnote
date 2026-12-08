@@ -17,7 +17,8 @@ export default defineConfig({
         'run-at': 'document-start',
         // The script must run in the page context to reach X's React internals (ADR-0002). A grant
         // makes the manager wrap the script; "raw" keeps it in the page all the same.
-        grant: ['GM_registerMenuCommand'],
+        grant: ['GM_registerMenuCommand', 'GM_xmlhttpRequest', 'GM_download'],
+        connect: ['pbs.twimg.com', 'video.twimg.com'],
         sandbox: 'raw',
         homepageURL: 'https://github.com/evan-hakuya/xnote',
         supportURL: 'https://github.com/evan-hakuya/xnote/issues',
