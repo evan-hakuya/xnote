@@ -38,7 +38,10 @@ const DOWNLOAD_ALL_ICON = 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5zm14-3h2v6H3v
 
 const TOOLBOX_CSS = `
 /* A row at the top centre of the media, between X's close and side buttons, in their look. */
-.xnote-toolbox { position:absolute; z-index:20; top:12px; left:50%; translate:-50% 0; display:flex; align-items:center; gap:12px; pointer-events:none; }
+.xnote-toolbox { position:absolute; z-index:20; top:12px; left:50%; translate:-50% 0; display:flex; align-items:center; gap:12px; pointer-events:none; transition:opacity 0.2s ease; }
+/* Out of the way while the pointer rests; the next move brings it back. */
+.xnote-toolbox.xnote-idle:not(:focus-within) { opacity:0; }
+.xnote-toolbox.xnote-idle:not(:focus-within) > div { pointer-events:none; }
 .xnote-toolbox > div { display:flex; gap:4px; pointer-events:auto; }
 .xnote-toolbox [hidden] { display:none !important; }
 .xnote-toolbox button { position:static !important; transform:none !important; display:grid; place-items:center; min-width:36px; height:36px; padding:0; border:0; border-radius:9999px; background:rgb(0 0 0 / 75%); color:#fff; font:700 13px/1 TwitterChirp, -apple-system, system-ui, sans-serif; cursor:pointer; }
@@ -429,6 +432,23 @@ export function createMediaToolbox(opts: ToolboxOptions) {
   }
 
   const surface = opts.surface
+  // Shown while the pointer moves and for 2 seconds after; kept while the pointer is on it.
+  let idle = 0
+  let over = false
+  const wake = () => {
+    root.classList.remove('xnote-idle')
+    clearTimeout(idle)
+    idle = window.setTimeout(() => !over && !drag && root.classList.add('xnote-idle'), 2000)
+  }
+  root.addEventListener('pointerenter', () => ((over = true), wake()))
+  root.addEventListener('pointerleave', () => ((over = false), wake()))
+  surface.addEventListener('pointermove', wake)
+  surface.addEventListener('pointerleave', (event) => {
+    if (root.contains(event.relatedTarget as Node)) return
+    clearTimeout(idle)
+    root.classList.add('xnote-idle')
+  })
+  wake() // shown at first, so it is found
   surface.addEventListener('wheel', (event) => {
     sync()
     if (!target || zoom.hidden || !root.offsetParent) return
@@ -442,6 +462,7 @@ export function createMediaToolbox(opts: ToolboxOptions) {
       return
     }
     target.style.transition = 'none'
+    wake() // shows the new zoom level
     zoomBy(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.002)), fromCentre(event.clientX, event.clientY))
     requestAnimationFrame(() => target && (target.style.transition = 'transform 0.15s ease'))
   }, { passive: false })
@@ -494,6 +515,7 @@ export function createMediaToolbox(opts: ToolboxOptions) {
       else if (event.key === '-') zoomBy(1 / 1.25)
       else if (event.key === '0') set({ x: 0, y: 0, scale: 1 })
       else return
+      wake() // shows the new zoom level
       event.preventDefault()
       event.stopPropagation()
     },
