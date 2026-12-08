@@ -126,6 +126,10 @@ const CSS = `
 #xnote-panel section label:last-child { border-bottom: 0; }
 #xnote-panel label { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; cursor: pointer; }
 #xnote-panel small { display: block; opacity: 0.6; font-size: 13px; }
+/* The count is faded, not the whole line, so the button keeps X blue at full strength. */
+#xnote-panel small.xnote-cache { opacity: 1; }
+#xnote-panel .xnote-cache span { opacity: 0.6; }
+#xnote-panel label > input:first-child { order: 1; }
 #xnote-panel .xnote-cache button { margin-left: 8px; padding: 0; color: rgb(29, 155, 240); font-size: 13px; }
 #xnote-panel .xnote-cache button:hover { text-decoration: underline; }
 #xnote-panel .xnote-cache button:disabled { color: inherit; opacity: 0.5; text-decoration: none; cursor: default; }
@@ -212,6 +216,8 @@ function row(store: Store, key: keyof Settings, cache?: Cache) {
     else input.value = next
   })
   label.append(text, input)
+  // A label controls its first labelable element; the switch goes first so the Clear button does not take the label.
+  if (text.querySelector('button')) label.prepend(input)
   if (key === 'downloadNameTemplate') label.append(placeholders())
   return label
 }
