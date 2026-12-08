@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildZip, contextFromPermalink, formatDownloadName, guessExt, origPhotoUrl } from './media-download.ts'
+import { buildZip, contextFromPermalink, formatDownloadName, guessExt, origPhotoUrl, zoomAt, MAX_SCALE } from './media-download.ts'
+
+test('zoomAt keeps the point under the pointer in place', () => {
+  const view = zoomAt({ x: 0, y: 0, scale: 1 }, 2, { x: 100, y: -50 })
+  assert.deepEqual(view, { x: -100, y: 50, scale: 2 })
+  // The point 100,-50 maps to centre + view + scale * local; local was 100,-50 and stays so.
+  assert.equal(view.x + view.scale * 100, 100)
+  assert.equal(zoomAt(view, 0.5, { x: 0, y: 0 }).scale, 1)
+  assert.deepEqual(zoomAt(view, 0.5, { x: 0, y: 0 }), { x: 0, y: 0, scale: 1 }) // the fit size is centred
+  assert.equal(zoomAt({ x: 0, y: 0, scale: 6 }, 4, { x: 0, y: 0 }).scale, MAX_SCALE)
+})
 
 test('origPhotoUrl upgrades twimg photos to name=orig', () => {
   assert.equal(

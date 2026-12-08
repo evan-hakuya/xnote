@@ -50,7 +50,6 @@ ${VIEWER} [aria-roledescription="carousel"] > .xnote-post-media-track > [role="l
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
-${VIEWER} .xnote-toolbox { top: 56px; right: 12px; }
 
 /* A post without media has no viewer, so X shows its real post page and xnote lays that out as
    the same popup (the "sheet"). A still copy of the feed lies above the page, with a hole of the
@@ -557,9 +556,12 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       }
       const box = createMediaToolbox({
         store,
+        surface: pane,
         getTarget: () => {
           const slides = [...pane.querySelectorAll<HTMLElement>('[role="listitem"]')]
-          return (slides[currentIndex()] ?? slides[0] ?? pane).querySelector<HTMLElement>('img, video')
+          const media = (slides[currentIndex()] ?? slides[0] ?? pane).querySelector<HTMLElement>('img, video')
+          // X paints a photo as the background of the img's parent; the img itself is see-through.
+          return media instanceof HTMLImageElement ? media.parentElement : media
         },
         getCurrent: () => {
           const { items } = readViewerData()
@@ -575,6 +577,7 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       viewerToolbox.box.element.remove()
       viewerToolbox = undefined
     }
+    viewerToolbox?.box.sync() // the slide on show may have changed
     // X sizes the media from the viewer's size and only measures again on a window resize.
     if (changed) dispatchEvent(new Event('resize'))
     syncSheet()

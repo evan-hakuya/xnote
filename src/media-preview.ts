@@ -16,7 +16,6 @@ html:has(> body > dialog.xnote-media-preview[open]) { overflow:hidden !important
 .xnote-media-preview button svg { display:block; width:20px; height:20px; fill:currentColor; }
 .xnote-media-preview button:hover { background:rgb(48 48 48 / 90%); }
 .xnote-media-preview .close { top:12px; left:12px; }
-.xnote-media-preview .xnote-toolbox { top:12px; right:12px; }
 .xnote-media-preview :is(.prev, .next) { top:calc((100% - var(--counter-height)) / 2); transform:translateY(-50%); }
 .xnote-media-preview .prev { left:12px; }
 .xnote-media-preview .next { right:12px; }
@@ -148,12 +147,14 @@ export function installMediaPreview(store: Store) {
     }
     const toolbox = createMediaToolbox({
       store,
+      surface: track,
       getTarget: () => slides[index] ?? null,
       getCurrent: () => media[index] ? { item: { kind: media[index].kind, url: media[index].url }, index } : undefined,
       getAll: () => media.map(m => ({ kind: m.kind, url: m.url })),
       getContext: () => data.ctx,
     })
     box.append(toolbox.element)
+    toolbox.sync()
     const show = (step: number) => {
       const next = (index + step + media.length) % media.length
       track.scrollLeft = next * track.clientWidth

@@ -31,20 +31,24 @@ export type DownloadContext = {
 type Entity = Parameters<typeof entityMedia>[0]
 
 const DOWNLOAD_ICON = 'M12 16l-5-5 1.41-1.41L11 12.17V4h2v8.17l2.59-2.58L17 11l-5 5zm-7 2h14v2H5v-2z'
-const TOOLBOX_ICON = 'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z'
 const ROTATE_ICON = 'M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'
-const ZOOM_IN_ICON = 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm.5-7H9v2H7v1h2v2h1v-2h2V9h-2V7z'
-const ZOOM_OUT_ICON = 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM7 9h5v1H7V9z'
+const ZOOM_IN_ICON = 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z'
+const ZOOM_OUT_ICON = 'M5 11h14v2H5z'
 const DOWNLOAD_ALL_ICON = 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5zm14-3h2v6H3v-6h2v4h14v-4z'
 
 const TOOLBOX_CSS = `
-.xnote-toolbox { position:absolute; z-index:20; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:auto; }
-.xnote-toolbox-panel { display:flex; flex-direction:column; gap:8px; }
-.xnote-toolbox-panel[hidden] { display:none; }
-.xnote-toolbox button { position:static !important; transform:none !important; display:grid; place-items:center; width:36px; height:36px; padding:0; border:0; border-radius:9999px; background:rgb(0 0 0 / 75%); color:#fff; cursor:pointer; }
+/* A row at the top centre of the media, between X's close and side buttons, in their look. */
+.xnote-toolbox { position:absolute; z-index:20; top:12px; left:50%; translate:-50% 0; display:flex; align-items:center; gap:12px; pointer-events:none; }
+.xnote-toolbox > div { display:flex; gap:4px; pointer-events:auto; }
+.xnote-toolbox [hidden] { display:none !important; }
+.xnote-toolbox button { position:static !important; transform:none !important; display:grid; place-items:center; min-width:36px; height:36px; padding:0; border:0; border-radius:9999px; background:rgb(0 0 0 / 75%); color:#fff; font:700 13px/1 TwitterChirp, -apple-system, system-ui, sans-serif; cursor:pointer; }
+.xnote-toolbox .xnote-zoom-level { min-width:56px; padding:0 8px; }
+.xnote-toolbox .xnote-rotate-left svg { scale:-1 1; }
 .xnote-toolbox button:hover { background:rgb(48 48 48 / 90%); }
 .xnote-toolbox button[disabled] { opacity:0.5; cursor:wait; }
 .xnote-toolbox svg { display:block; width:20px; height:20px; fill:currentColor; }
+.xnote-zoomed { cursor:grab; }
+.xnote-zoomed:active { cursor:grabbing; }
 :is(.xnote-dl-item, .xnote-dl-ctx):hover { background-color:light-dark(rgba(0, 0, 0, 0.03), rgba(255, 255, 255, 0.03)) !important; }
 `
 
@@ -309,59 +313,201 @@ export type ToolboxOptions = {
   getAll: () => DownloadItem[]
   getContext: () => DownloadContext
   store: Store
+  /** Where the wheel zooms and a drag pans: the area around the media. */
+  surface: HTMLElement
 }
 
-/** Collapsible vertical toolbox: rotate, zoom in/out, download current, download all. */
+export type View = { x: number; y: number; scale: number }
+export const MIN_SCALE = 0.5
+export const MAX_SCALE = 8
+
+/** The view after scaling by `factor` with the point `at` (from the media's untransformed centre) kept in place. */
+export function zoomAt(view: View, factor: number, at: { x: number; y: number }): View {
+  const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale * factor))
+  if (scale === 1) return { x: 0, y: 0, scale } // back at the fit size the media sits centred again
+  const k = scale / view.scale
+  return { x: at.x - k * (at.x - view.x), y: at.y - k * (at.y - view.y), scale }
+}
+
+// The toolboxes on the page; the keys act on the one in sight.
+const toolboxes = new Set<{ element: HTMLElement; key: (event: KeyboardEvent) => void }>()
+let listening = false
+const listenForKeys = () =>
+  addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement | null
+    if (event.metaKey || event.ctrlKey || event.altKey || target?.closest('input, textarea, [contenteditable="true"]')) return
+    for (const box of toolboxes) {
+      if (!box.element.isConnected) toolboxes.delete(box)
+      else if (box.element.offsetParent) return box.key(event)
+    }
+  }, true)
+
+/** A row of tools over a media viewer: rotate both ways, zoom with its level, download one or all. */
 export function createMediaToolbox(opts: ToolboxOptions) {
   ensureStyle()
+  if (!listening) {
+    listening = true
+    listenForKeys()
+  }
+  let target: HTMLElement | null = null
   let rotation = 0
-  let scale = 1
-  const applyTransform = () => {
-    const el = opts.getTarget()
-    if (!el) return
-    el.style.transform = rotation === 0 && scale === 1 ? '' : `rotate(${rotation}deg) scale(${scale})`
-    el.style.transition = 'transform 0.15s ease'
-  }
-  const reset = () => {
-    const el = opts.getTarget()
-    if (el) el.style.transform = ''
-    rotation = 0
-    scale = 1
-  }
+  let view: View = { x: 0, y: 0, scale: 1 }
 
   const root = document.createElement('div')
   root.className = 'xnote-toolbox'
-  const panel = document.createElement('div')
-  panel.className = 'xnote-toolbox-panel'
-  panel.hidden = true
-
-  const toggle = document.createElement('button')
-  toggle.type = 'button'
-  toggle.title = t('toolbox')
-  toggle.setAttribute('aria-label', t('toolbox'))
-  toggle.setAttribute('aria-expanded', 'false')
-  toggle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TOOLBOX_ICON}"/></svg>`
-  toggle.addEventListener('click', (e) => {
-    e.stopPropagation()
-    panel.hidden = !panel.hidden
-    toggle.setAttribute('aria-expanded', String(!panel.hidden))
-  })
-
-  panel.append(
-    iconButton(t('rotate'), ROTATE_ICON, () => { rotation = (rotation + 90) % 360; applyTransform() }),
-    iconButton(t('zoomIn'), ZOOM_IN_ICON, () => { scale = Math.min(4, +(scale + 0.25).toFixed(2)); applyTransform() }),
-    iconButton(t('zoomOut'), ZOOM_OUT_ICON, () => { scale = Math.max(0.5, +(scale - 0.25).toFixed(2)); applyTransform() }),
-    iconButton(t('downloadMedia'), DOWNLOAD_ICON, async () => {
-      const cur = opts.getCurrent()
-      if (cur) await downloadSingle(opts.store, cur.item, opts.getContext(), cur.index + 1)
-    }),
-    iconButton(t('downloadAllMedia'), DOWNLOAD_ALL_ICON, async () => {
-      await downloadAll(opts.store, opts.getAll(), opts.getContext())
-    }),
+  const group = (...buttons: HTMLElement[]) => {
+    const box = document.createElement('div')
+    box.append(...buttons)
+    return box
+  }
+  const level = iconButton(t('fitWindow'), '', () => set({ x: 0, y: 0, scale: 1 }))
+  level.className = 'xnote-zoom-level'
+  const left = iconButton(t('rotateLeft'), ROTATE_ICON, () => rotate(-90))
+  left.className = 'xnote-rotate-left'
+  const zoom = group(
+    iconButton(t('zoomOut'), ZOOM_OUT_ICON, () => zoomBy(1 / 1.25)),
+    level,
+    iconButton(t('zoomIn'), ZOOM_IN_ICON, () => zoomBy(1.25)),
+  )
+  const all = iconButton(t('downloadAllMedia'), DOWNLOAD_ALL_ICON, () => downloadAll(opts.store, opts.getAll(), opts.getContext()))
+  root.append(
+    group(left, iconButton(t('rotateRight'), ROTATE_ICON, () => rotate(90))),
+    zoom,
+    group(
+      iconButton(t('downloadMedia'), DOWNLOAD_ICON, async () => {
+        const cur = opts.getCurrent()
+        if (cur) await downloadSingle(opts.store, cur.item, opts.getContext(), cur.index + 1)
+      }),
+      all,
+    ),
   )
 
-  root.append(toggle, panel)
-  return { element: root, reset }
+  const apply = () => {
+    if (!target) return
+    const zoomed = view.scale !== 1 || view.x !== 0 || view.y !== 0
+    target.style.transform = zoomed || rotation ? `translate(${view.x}px, ${view.y}px) rotate(${rotation}deg) scale(${view.scale})` : ''
+    target.classList.toggle('xnote-zoomed', view.scale > 1)
+    level.textContent = `${Math.round(view.scale * 100)}%`
+  }
+  /** Follows the media on show; a new one starts unrotated at the fit size. */
+  const sync = () => {
+    const next = opts.getTarget()
+    if (next !== target) {
+      if (target) {
+        target.style.transform = ''
+        target.classList.remove('xnote-zoomed')
+      }
+      target = next
+      rotation = 0
+      view = { x: 0, y: 0, scale: 1 }
+      if (target) target.style.transition = 'transform 0.15s ease'
+    }
+    zoom.hidden = target instanceof HTMLVideoElement // a video's own controls take the clicks and drags
+    all.hidden = opts.getAll().length < 2
+    apply()
+  }
+  const set = (next: View) => {
+    sync()
+    view = next
+    apply()
+  }
+  const rotate = (degrees: number) => {
+    sync()
+    rotation += degrees
+    apply()
+  }
+  // From the centre of the media as laid out, before xnote moved it.
+  const fromCentre = (clientX: number, clientY: number) => {
+    const rect = target!.getBoundingClientRect()
+    return { x: clientX - (rect.left + rect.width / 2 - view.x), y: clientY - (rect.top + rect.height / 2 - view.y) }
+  }
+  const zoomBy = (factor: number, at?: { x: number; y: number }) => {
+    sync()
+    if (!target || zoom.hidden) return
+    view = zoomAt(view, factor, at ?? { x: 0, y: 0 })
+    apply()
+  }
+
+  const surface = opts.surface
+  surface.addEventListener('wheel', (event) => {
+    sync()
+    if (!target || zoom.hidden || !root.offsetParent) return
+    const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+    if (sideways && view.scale <= 1) return // a sideways swipe at the fit size goes to the next media
+    event.preventDefault()
+    if (sideways) {
+      view = { ...view, x: view.x - event.deltaX, y: view.y - event.deltaY }
+      target.style.transition = 'none'
+      apply()
+      return
+    }
+    target.style.transition = 'none'
+    zoomBy(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.002)), fromCentre(event.clientX, event.clientY))
+    requestAnimationFrame(() => target && (target.style.transition = 'transform 0.15s ease'))
+  }, { passive: false })
+
+  // When zoomed in, a drag on the media moves it instead of swiping to the next one.
+  let drag: { id: number; x: number; y: number; moved: boolean } | undefined
+  surface.addEventListener('pointerdown', (event) => {
+    sync()
+    if (event.button !== 0 || !target || view.scale <= 1 || !target.contains(event.target as Node)) return
+    event.preventDefault()
+    event.stopPropagation()
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
+    surface.setPointerCapture(event.pointerId)
+    target.style.transition = 'none'
+  }, true)
+  surface.addEventListener('pointermove', (event) => {
+    if (!drag || event.pointerId !== drag.id) return
+    event.stopPropagation()
+    view = { ...view, x: view.x + event.clientX - drag.x, y: view.y + event.clientY - drag.y }
+    drag = { ...drag, x: event.clientX, y: event.clientY, moved: true }
+    apply()
+  }, true)
+  const endDrag = (event: PointerEvent) => {
+    if (!drag || event.pointerId !== drag.id) return
+    const moved = drag.moved
+    drag = undefined
+    if (target) target.style.transition = 'transform 0.15s ease'
+    // A drag is not a click on the media.
+    if (moved) surface.addEventListener('click', (click) => (click.stopPropagation(), click.preventDefault()), { capture: true, once: true })
+  }
+  surface.addEventListener('pointerup', endDrag, true)
+  surface.addEventListener('pointercancel', endDrag, true)
+  surface.addEventListener('dragstart', (event) => view.scale > 1 && event.preventDefault())
+  // A double click switches between the fit size and the image's own pixels.
+  surface.addEventListener('dblclick', (event) => {
+    sync()
+    const image = target instanceof HTMLImageElement ? target : target?.querySelector('img')
+    if (!target || !image || !target.contains(event.target as Node)) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (view.scale !== 1) return set({ x: 0, y: 0, scale: 1 })
+    const actual = image.naturalWidth / target.getBoundingClientRect().width
+    zoomBy(actual > 1.05 ? actual : 2, fromCentre(event.clientX, event.clientY))
+  }, true)
+
+  toolboxes.add({
+    element: root,
+    key: (event) => {
+      if (event.key === '+' || event.key === '=') zoomBy(1.25)
+      else if (event.key === '-') zoomBy(1 / 1.25)
+      else if (event.key === '0') set({ x: 0, y: 0, scale: 1 })
+      else return
+      event.preventDefault()
+      event.stopPropagation()
+    },
+  })
+  /** Puts the media back as X showed it, then follows the one on show. */
+  const reset = () => {
+    if (target) {
+      target.style.transform = ''
+      target.classList.remove('xnote-zoomed')
+    }
+    target = null
+    sync()
+  }
+  return { element: root, sync, reset }
 }
 
 function cloneMenuItem(model: Element, cls: string, label: string, icon: string, onClick: () => void) {
