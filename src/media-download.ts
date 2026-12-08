@@ -442,7 +442,16 @@ export function createMediaToolbox(opts: ToolboxOptions) {
   }
   root.addEventListener('pointerenter', () => ((over = true), wake()))
   root.addEventListener('pointerleave', () => ((over = false), wake()))
-  surface.addEventListener('pointermove', wake)
+  // Hidden, it waits for a deliberate move: 250 ms of moving with no pause over 100 ms. A nudge
+  // or a hand resting on the mouse leaves it hidden; once shown, any move keeps it.
+  let moveStart = 0
+  let lastMove = 0
+  surface.addEventListener('pointermove', (event) => {
+    const now = event.timeStamp
+    if (now - lastMove > 100) moveStart = now
+    lastMove = now
+    if (!root.classList.contains('xnote-idle') || now - moveStart >= 250) wake()
+  })
   surface.addEventListener('pointerleave', (event) => {
     if (root.contains(event.relatedTarget as Node)) return
     clearTimeout(idle)
