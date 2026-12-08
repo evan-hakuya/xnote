@@ -81,7 +81,7 @@ export const defaults = {
   hideMorePosts: true,
   hideUnavailableQuotes: true,
   hideQuotes: false, // the quoted post inside a post; the post itself stays
-  mutedQuotes: 'KKong_1p', // account names, separated by spaces or commas
+  mutedQuotes: '', // account names, separated by spaces or commas
 }
 
 export type Settings = typeof defaults
