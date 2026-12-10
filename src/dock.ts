@@ -2,7 +2,7 @@ import { t } from './i18n.ts'
 import { addStyle, onPageChange } from './page.ts'
 import { feedKind } from './route.ts'
 import type { Store } from './settings.ts'
-import { COMPOSE, NAV, SEARCH_INPUT, SIDEBAR } from './x.ts'
+import { DOCK, NAV, SEARCH_INPUT, SIDEBAR } from './x.ts'
 
 type Resume = { keepsHere(): boolean; clearHere(): Promise<unknown> }
 
@@ -16,21 +16,17 @@ const SEARCH =
 // X's dropdown of recent searches and suggestions: a popup at the end of <body>, not in the form.
 const DROPDOWN = '[data-slot="xds-combobox-content"]'
 
-// X's own floating buttons (the chat drawer): 55px, frosted page colour. Measured; round, not X's 16px corners.
-// The tooltip is X's: black at 80%, white 11px text. The dock sits above the chat drawer; tweaks.ts
-// moves it down when that drawer is hidden.
+// The buttons join X's own column of floating buttons (Grok, the chat drawer) at its top, and wear
+// the classes of X's Grok button, so they follow X's look and theme; hiding Grok or the chat drawer
+// lets them move down. The tooltip is X's: black at 80%, white 11px text.
 const CSS = `
-#xnote-dock { position: fixed; right: 20px; bottom: 79px; z-index: 1; display: flex; flex-direction: column; gap: 12px; }
-#xnote-dock[hidden], #xnote-dock button[hidden], html.xnote-sheet #xnote-dock { display: none; }
-#xnote-dock button {
-  position: relative; width: 55px; height: 55px; display: grid; place-items: center; padding: 0; cursor: pointer;
-  border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  background: var(--xnote-dock-bg); color: inherit; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  box-shadow: rgba(101, 119, 134, 0.2) 0 0 15px, rgba(101, 119, 134, 0.15) 0 0 3px 1px;
-  transition: background-color 0.2s, color 0.2s;
-}
-#xnote-dock button:hover { color: var(--xnote-accent); background: color-mix(in srgb, var(--xnote-accent) 10%, var(--xnote-dock-bg)); }
-#xnote-dock svg { width: 24px; height: 24px; fill: currentColor; }
+#xnote-dock { display: contents; }
+/* shortcut: without X's column (not seen when logged in) the buttons stand alone and unstyled; copy
+   the old own style back if that page turns up. */
+body > #xnote-dock { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: flex; flex-direction: column; gap: 12px; }
+#xnote-dock[hidden], #xnote-dock > [hidden], html.xnote-sheet #xnote-dock { display: none; }
+/* X's frame clips what overflows it; the tooltip sits outside. */
+#xnote-dock > div { overflow: visible; cursor: pointer; }
 #xnote-dock button:hover::after {
   content: attr(aria-label); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
   padding: 4px 8px; border-radius: 16px; background: rgba(0, 0, 0, 0.8); color: #fff;
@@ -61,8 +57,6 @@ html.xnote-spotlight ${DROPDOWN} {
 }
 /* Its positioner sits below the backdrop otherwise. */
 html.xnote-spotlight :has(> ${DROPDOWN}) { z-index: 1001 !important; }
-/* The buttons are under the backdrop as well: the same dimming, and a click on them closes it. */
-html.xnote-spotlight #xnote-dock { filter: brightness(0.6); pointer-events: none; }
 `
 
 /** Back to top and refresh, at the bottom right of the timelines. */
@@ -71,11 +65,14 @@ export function installDock(store: Store, resume: Resume) {
   const dock = document.createElement('div')
   dock.id = 'xnote-dock'
   const button = (icon: string, label: string, run: () => void) => {
+    const frame = document.createElement('div')
+    frame.dataset.closed = '' // X sizes its closed windows to a 52px circle
     const element = document.createElement('button')
     element.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`
     element.setAttribute('aria-label', label)
     element.addEventListener('click', run)
-    dock.append(element)
+    frame.append(element)
+    dock.append(frame)
     return element
   }
   const root = document.documentElement
@@ -112,22 +109,24 @@ export function installDock(store: Store, resume: Resume) {
 
   const sync = () => {
     if (!document.body) return
-    if (!dock.isConnected) document.body.append(dock)
+    const column = document.querySelector(DOCK)
+    const home = column ?? document.body
+    if (dock.parentElement !== home) home.prepend(dock)
+    // The Grok button is still there, only not shown, when Grok is hidden.
+    const model = column?.querySelector(':scope > [data-slot="xds-dock-window"]')
+    const launcher = model?.querySelector('[data-slot="xds-dock-launcher"]')
+    for (const element of [search, top, refresh]) {
+      if (model && element.parentElement!.className !== model.className) element.parentElement!.className = model.className
+      if (launcher && element.className !== launcher.className) element.className = launcher.className
+    }
     // A search or a picked suggestion opens another page.
     if (location.pathname + location.search !== searchPath) closeSearch()
     const kind = feedKind(location.pathname)
     const values = store.get()
-    search.hidden = !values.dockSearch
-    top.hidden = !values.dockTop
-    refresh.hidden = !values.dockRefresh
-    dock.hidden = !values.enabled || kind === null || kind === 'keep' || (search.hidden && top.hidden && refresh.hidden)
-    if (dock.hidden) return
-    // X's theme: the page colour of <body>, the accent of its Post button.
-    const body = getComputedStyle(document.body)
-    dock.style.color = body.color
-    dock.style.setProperty('--xnote-dock-bg', `color-mix(in srgb, ${body.backgroundColor} 85%, transparent)`)
-    const accent = document.querySelector(COMPOSE)
-    if (accent) dock.style.setProperty('--xnote-accent', getComputedStyle(accent).backgroundColor)
+    search.parentElement!.hidden = !values.dockSearch
+    top.parentElement!.hidden = !values.dockTop
+    refresh.parentElement!.hidden = !values.dockRefresh
+    dock.hidden = !values.enabled || kind === null || kind === 'keep' || !(values.dockSearch || values.dockTop || values.dockRefresh)
   }
   onPageChange(sync)
   store.subscribe(sync)

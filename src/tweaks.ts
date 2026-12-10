@@ -69,9 +69,8 @@ const rules: Partial<Record<Switch, string>> = {
   hideSpacesNav: navItem('a[href="/i/spaces/start"]'),
   // panel.ts marks the page once the manager's menu has the entry, so the panel stays reachable.
   hideXnoteNav: hide('html.xnote-menu #xnote-entry'),
-  // Hidden, not removed: X keeps using the drawer's node.
-  hideChatDrawer: `${dockItem('icon-chat')} { visibility: hidden; }
-html #xnote-dock { bottom: 12px; }`,
+  // Not shown, not removed: X keeps using the drawer's node. The buttons above it move down.
+  hideChatDrawer: hide(dockItem('icon-chat')),
   hideViews: hide(`[role="group"] > div:has(> ${VIEWS})`),
   hideViewActivity: hide(`${MENU} [role="menuitem"]:has(${icon('icon-feather-scatter-plot')})`),
   // The buttons under a post: in the feed, on a post's page, in the media viewer and in a popup.
