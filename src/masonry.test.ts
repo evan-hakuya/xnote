@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { columnsFor, keepLanes, restoredLanes } from './masonry.ts'
+import { columnsFor, keepLanes, laneOverhang, restoredLanes } from './masonry.ts'
 import { isNewPostsControl } from './react.ts'
 import type { Virtualizer } from './x.ts'
 
@@ -46,6 +46,23 @@ test('keeps the lanes across the options X passes on each render, and gives them
   set(null)
   assert.equal(v.options.lanes, 1)
   assert.equal(v.options.count, 40)
+})
+
+test('X sees the list end where the shortest lane ends', () => {
+  assert.equal(laneOverhang([{ lane: 0, start: 0, size: 100 }, { lane: 1, start: 0, size: 300 }, undefined], 2), 200)
+  assert.equal(laneOverhang([{ lane: 0, start: 0, size: 100 }], 2), 100) // an empty lane ends at 0
+
+  const { v } = fakeVirtualizer()
+  v.getTotalSize = () => 300
+  v.measurementsCache = [{ lane: 0, start: 0, size: 100 }, { lane: 1, start: 0, size: 300 }]
+  let rest = -1
+  const set = keepLanes(v, () => {}, (px) => void (rest = px))
+  assert.equal(v.getTotalSize!(), 300, 'one lane: X keeps its own total')
+  set({ lanes: 2, gap: 0 })
+  assert.equal(v.getTotalSize!(), 100)
+  assert.equal(rest, 200, 'the list adds the rest back')
+  set(null)
+  assert.equal(v.getTotalSize!(), 300)
 })
 
 test('recognises both new-post controls without relying on translated text or a count', () => {

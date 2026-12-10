@@ -21,6 +21,8 @@ html.xnote-profile main a[href$="/header_photo"] > div { aspect-ratio: auto; hei
 html.xnote-masonry div:has(> ul.xnote-grid) { padding-inline: var(--xnote-gap); }
 /* X places each item from its virtualizer's lane; xnote only gives the lane its left and width. */
 ul.xnote-grid { --xnote-column: calc((100% - (var(--xnote-lanes) - 1) * var(--xnote-gap)) / var(--xnote-lanes)); margin-top: var(--xnote-gap) !important; }
+/* X sizes the list to its shortest lane (keepLanes): the longer lanes run on below it by this much. */
+ul.xnote-grid { margin-bottom: var(--xnote-overhang, 0px); }
 ul.xnote-grid > li[data-index] { width: var(--xnote-column) !important; left: calc(var(--xnote-lane, 0) * (var(--xnote-column) + var(--xnote-gap))) !important; }
 ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px; overflow: hidden; }
 /* X's placeholder posts while a feed loads: the same cards in columns. CSS columns count them
@@ -63,13 +65,32 @@ export function columnsFor(width: number, minWidth: number, gap: number) {
 }
 
 /**
+ * How far the longest lane runs past the shortest one, in px. X asks for more posts when the
+ * page nears the list's end, which is the longest lane's: the short lanes show blank till then.
+ */
+export function laneOverhang(measurements: Virtualizer['measurementsCache'], lanes: number) {
+  const ends = new Array<number>(lanes).fill(0)
+  for (const m of measurements) if (m) ends[m.lane] = Math.max(ends[m.lane] ?? 0, m.start + m.size)
+  return Math.max(...ends) - Math.min(...ends)
+}
+
+/**
  * Keeps `lanes` and `gap` on X's virtualizer: X passes its own options on every render, so they
  * are added back each time. Returns the setter; null gives X its own options back.
+ * X asks for more posts as the page nears the list's end, from the list's total size: with lanes
+ * that is the longest lane's end, and the short lanes stand blank till then. So X's total ends
+ * with the shortest lane, and `overhang` gets the rest, which the list's height must add back.
  */
-export function keepLanes(v: Virtualizer, changed: () => void) {
+export function keepLanes(v: Virtualizer, changed: () => void, overhang: (px: number) => void = () => {}) {
   let want: Lanes = null
   let own = v.options
   const set = v.setOptions.bind(v)
+  const total = v.getTotalSize?.bind(v)
+  if (total) v.getTotalSize = () => {
+    const rest = want ? laneOverhang(v.measurementsCache, want.lanes) : 0
+    overhang(rest)
+    return total() - rest
+  }
   v.setOptions = (options) => {
     own = options
     // X's own lane mode ("estimate"): "measured" lost the place on return, as X keeps only part of its sizes.
@@ -162,6 +183,7 @@ export function installMasonry(store: Store) {
     items.disconnect()
     active.set(null)
     active.ul.classList.remove('xnote-grid')
+    active.ul.style.removeProperty('--xnote-overhang')
     for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) li.style.removeProperty('--xnote-lane')
     active = null
     at = undefined
@@ -197,7 +219,10 @@ export function installMasonry(store: Store) {
     root.classList.toggle('xnote-profile', wanted && !broken && kind === 'profile')
     if (!ul || !v) return
     interceptOptions(v, (options) => (masonryHere() ? restoredLanes(options, last) : options))
-    if (!setters.has(v)) setters.set(v, keepLanes(v, queuePlace))
+    if (!setters.has(v)) setters.set(v, keepLanes(v, queuePlace, (px) => {
+      const value = `${px}px`
+      if (active?.v === v && active.ul.style.getPropertyValue('--xnote-overhang') !== value) active.ul.style.setProperty('--xnote-overhang', value)
+    }))
     active = { ul, v, set: setters.get(v)!, lanes: 0, gap: -1 }
     ul.classList.add('xnote-grid')
     items.observe(ul, { childList: true, subtree: true, attributeFilter: ['data-index'] })

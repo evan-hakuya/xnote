@@ -98,6 +98,7 @@ export type Virtualizer = {
   setOptions(options: Virtualizer['options']): void
   scrollToIndex(index: number, options?: { align?: 'start' | 'center' | 'end' | 'auto' }): void
   measurementsCache: ({ lane: number; size: number; start: number } | undefined)[]
+  getTotalSize?(): number
   resizeItem(index: number, size: number): void
   notify?(sync: boolean): void
 }
