@@ -5,6 +5,8 @@ import { fibers } from './react.ts'
 // The page
 // The side navigation: the nav with Home in it, not the sidebar's footer.
 export const NAV = 'nav:has(> a[href="/home"])'
+/** The navigation's sticky rail, which sets --x-sidebar-expanded (0 narrow, 1 wide) for all in it. */
+export const RAIL = 'div:has(> div > nav > a[href="/home"])'
 export const MORE = `${NAV} > button[aria-haspopup="menu"]`
 export const COMPOSE = '#sidebar-compose-post'
 export const DOCK = '[data-slot="xds-dock"]'
