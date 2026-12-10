@@ -92,15 +92,51 @@ export function installMasonry(store: Store) {
       const lane = String(active.v.measurementsCache[Number(li.dataset.index)]?.lane ?? 0)
       if (li.style.getPropertyValue('--xnote-lane') !== lane) li.style.setProperty('--xnote-lane', lane)
     }
+    findAt()
   }
   const queuePlace = () => {
     if (!queued) (queued = true), requestAnimationFrame(placeItems)
   }
   const items = new MutationObserver(queuePlace)
 
+  // The post the user is at: the earliest one that starts inside the window. Taken while the page
+  // scrolls, because by the time the list's new width is seen the cards have moved already. The
+  // earliest rather than the highest, so switching back keeps the same post.
+  let at: { index: number; top: number } | undefined
+  let hold = 0 // until when `at` is held in its place on screen, after the list's width changed
+  const findAt = () => {
+    if (!active || Date.now() < hold) return
+    at = undefined
+    for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) {
+      const top = li.getBoundingClientRect().top
+      const index = Number(li.dataset.index)
+      if (top >= 0 && top < innerHeight && li.offsetHeight > 0 && (!at || index < at.index)) at = { index, top }
+    }
+  }
+  addEventListener('scroll', () => requestAnimationFrame(findAt), { passive: true })
+  for (const type of ['wheel', 'keydown', 'pointerdown', 'touchstart']) addEventListener(type, () => void (hold = 0), { passive: true })
+  // The cards settle as X measures their new heights, some seconds later: keep the post in place until the user moves the page.
+  const keepAt = () => {
+    if (!active || !at || Date.now() > hold) return
+    const li = active.ul.querySelector<HTMLElement>(`:scope > li[data-index="${at.index}"]`)
+    // Not rendered at this scroll: where X will put it, as its items are moved down from the list's top.
+    const start = active.v.measurementsCache[at.index]?.start
+    const top = li ? li.getBoundingClientRect().top
+      : start === undefined ? at.top
+      : active.ul.getBoundingClientRect().top + start - (Number(active.v.options.scrollMargin) || 0)
+    if (Math.abs(top - at.top) >= 1) scrollBy(0, top - at.top)
+    requestAnimationFrame(keepAt)
+  }
+  let width = 0
+
   const fit = () => {
     if (!active) return
     const { cardMinWidth, cardGap } = store.get()
+    if (width && active.ul.clientWidth !== width && at && Date.now() > hold) {
+      hold = Date.now() + 10000
+      requestAnimationFrame(keepAt)
+    }
+    width = active.ul.clientWidth
     // The list's width comes from CSS alone, so this does not change it.
     const lanes = columnsFor(active.ul.clientWidth, cardMinWidth, cardGap)
     active.ul.style.setProperty('--xnote-lanes', String(lanes))
@@ -120,6 +156,8 @@ export function installMasonry(store: Store) {
     active.ul.classList.remove('xnote-grid')
     for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) li.style.removeProperty('--xnote-lane')
     active = null
+    at = undefined
+    width = hold = 0
   }
 
   const masonryHere = () => {
