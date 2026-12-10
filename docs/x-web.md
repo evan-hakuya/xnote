@@ -1,0 +1,59 @@
+# X 新版前端（x-web）的标记
+
+2026-12-10 在 Edge、简体中文界面实测。X 改版时先更新这里和适配层。决定见 ADR-0004。
+
+## 页面
+
+| 用途 | 标记 |
+|---|---|
+| 识别新版 | `html[data-app-version]`、`html[data-theme="light|dark|dim"]`；脚本 `abs.twimg.com/x-web/…` |
+| 主栏 | `main` |
+| 左侧导航 | `nav` 里的 `a[href]`：`/home` `/explore` `/notifications` `/i/connect_people` `/i/chat` `/i/calls` `/i/grok` `/i/history` `/i/jf/creators/studio` `/compose/articles` `/i/premium_sign_up` `/<用户名>`；「更多」是 `button[aria-haspopup=menu]` |
+| 发帖按钮 | `#sidebar-compose-post`（`a[href="/compose/post"]`） |
+| 图标 | `svg[data-icon]`，如 `icon-logo-x`、`icon-logo-grok`、`icon-verified-premium`、`icon-home` / `icon-home-fill`（选中） |
+| 认证标记 | `[aria-haspopup=dialog]` 内的 `svg`，蓝标是 `icon-verified-*` |
+| 右侧栏搜索 | `[data-testid="SearchBox_Search_Input"]`（新版仅存的两个 testid 之一） |
+| 底部抽屉（Grok、聊天） | `[data-slot="xds-dock"]`、`xds-dock-item` |
+
+## 时间线
+
+| 用途 | 标记 |
+|---|---|
+| 列表 | `main ul:has(> li[data-index])`，`ul` 的 `height` 是总高度 |
+| 条目 | `li[data-index]`，`position:absolute; transform:translateY(…)`，会被回收复用 |
+| 条目数据 | `li` fiber 上一层 props 的 `item`：`entry_id`（`tweet-` `promoted-` `who-to-follow-` `conversationthread-` `home-conversation-` `cursor-` `trend-` …）、`content.__typename` |
+| 虚拟列表 | `li` fiber 向上第 7 层是列表组件，props 有 `items`、`overscan`、`onNearEnd`；它第 40 个 hook 的 state 是 TanStack `Virtualizer`（`options.lanes`、`setOptions`、`measureElement`、`getVirtualItems()` 返回 `{index, lane, start, size}`） |
+
+## 帖子
+
+| 用途 | 标记 |
+|---|---|
+| 帖子 | `[role=link][data-href="/<用户名>/status/<ID>"]`；引用帖是嵌套的同样结构 |
+| 互动按钮 | `[data-engagement-action="reply|retweet|like|bookmark|share|media"]`；浏览量是 `a[href$="/analytics"]` |
+| ··· 菜单 | 触发器 `[data-slot="xds-menu-trigger"][aria-haspopup=menu]`；菜单 `[role=menu][data-slot="xds-menu-content"]`，`aria-labelledby` 指向触发器；菜单项 `[role=menuitem][data-slot="xds-menu-item"]`，图标 `svg[data-icon]` |
+| Grok「解释这个帖子」 | 帖子里的 `svg[data-icon="icon-logo-grok"]` 按钮 |
+| 媒体链接 | `a[href*="/photo/"][data-engagement-action="media"]`，`a` 里是 `img` |
+| 帖子组件数据 | 帖子 fiber 向上第 3 层 props 的 `tweetResults`：只有 `rest_id`、`permalink` 和 Relay fragment，正文要去 Relay store 读 |
+
+## Relay store
+
+- 环境：从 `document` 的 `__reactContainer` 往下遍历 fiber，第一个 `memoizedProps.environment` 带 `getStore()` 的（实测第 11 个 fiber）。`environment.getStore().getSource().get(id)` 读记录，`__ref` / `__refs` 是引用。
+- `Tweet`：`rest_id`、`core → user_results → User → core(UserCore.screen_name, name)`、`legacy → LegacyTweet`、`quoted_tweet_results`、`note_tweet`、`article`。
+- `LegacyTweet`：`entities → EntitySet.media → ApiMediaEntity[]`、`retweeted_status_results`、`conversation_id_str`、`lang`。正文在 `TBirdData.full_text`，长帖在 `NoteTweet.text`。
+- `ApiMediaEntity`：`type`（photo / video / animated_gif）、`media_url_https`、`ext_alt_text`、`original_info`、`video_info.variants[]{content_type, bitrate, url}`，和旧版 API 形状相同。
+- 样本：`src/x-web.fixture.json`（引用帖带视频、纯文字、多图；正文、用户名、头像和媒体 ID 已替换）。
+
+## 浮层与页面
+
+| 页面 | 结构 |
+|---|---|
+| 图片 / 视频查看器 `/status/<ID>/photo/<n>` | `[role=dialog][data-slot="xds-modal-surface"][aria-label="媒体浏览器"]`，左媒体右帖子，按钮 `关闭`、`隐藏帖子` |
+| 文字帖 | 跳到整页 `/<用户名>/status/<ID>`，没有浮层，和旧版一样 |
+
+## 功能开关
+
+`window.__INITIAL_DATA__.featureSwitchPayload.features` 只有二十几个开关，没有旧版的 `rweb_media_carousel_enabled`、`responsive_web_native_emojis_enabled`、`rweb_age_assurance_flow_enabled`、`responsive_web_nfl_enabled`。
+
+## 还没测的
+
+文章帖和专注页、个人主页和搜索页的列表、转帖和推广条目的样子、深色主题、繁体和英文界面、图片查看器里的多图切换。

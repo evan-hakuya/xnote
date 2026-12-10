@@ -1,0 +1,1354 @@
+{
+ "tweets": {
+  "quote": "VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==",
+  "text": "VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==",
+  "photos": "VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA=="
+ },
+ "entries": [
+  "cursor-top-2130855047947354113",
+  "tweet-2130728852490186827",
+  "tweet-2130726177279037717",
+  "tweet-2130845466900500574",
+  "tweet-2130664038233202843",
+  "tweet-2130655597054042258",
+  "tweet-2130668791885418534",
+  "tweet-2130810552259944542",
+  "tweet-2130723846349328777",
+  "tweet-2130788395710562415",
+  "tweet-2130637276166390145",
+  "tweet-2130497972949672070",
+  "tweet-2130637296827511058",
+  "tweet-2130726000409346383",
+  "tweet-2130579373728440519",
+  "tweet-2130525846167576983",
+  "tweet-2130604221158625664",
+  "tweet-2130813954607992888",
+  "tweet-2130744646745903227",
+  "tweet-2130784972675907760",
+  "tweet-2130664211948982465",
+  "tweet-2130528251583897779",
+  "tweet-2130596140467065300",
+  "tweet-2130671932442099934",
+  "tweet-2130641334943768992",
+  "tweet-2130555924255539613",
+  "tweet-2130573407494484313",
+  "tweet-2130770235695202478",
+  "tweet-2130846013623771266",
+  "cursor-bottom-2130855047947354077",
+  "trend-2130855054331084800",
+  "cursor-top-2130855054331084801",
+  "cursor-bottom-2130855073687797759",
+  "conversationthread-2130664118004666411",
+  "conversationthread-2130674943750975647",
+  "conversationthread-2130684915041931643",
+  "conversationthread-2130711211511578934",
+  "conversationthread-2130666111934803999",
+  "conversationthread-2130681071666696293",
+  "conversationthread-2130800710728196298",
+  "conversationthread-2130686069637107860",
+  "conversationthread-2130665252651987388",
+  "conversationthread-2130671776128544968",
+  "conversationthread-2130784487235613079",
+  "conversationthread-2130694346039239065",
+  "conversationthread-2130664554329985360",
+  "conversationthread-2130666204000109038",
+  "conversationthread-2130788586240848212",
+  "conversationthread-2130695798174474536",
+  "conversationthread-2130700453323391353",
+  "conversationthread-2130669993432141978",
+  "conversationthread-2130678770327802036",
+  "conversationthread-2130675153822765059",
+  "conversationthread-2130671045350986008",
+  "conversationthread-2130826558973825145",
+  "conversationthread-2130692952897069302",
+  "conversationthread-2130669038363922684",
+  "conversationthread-2130717987019878853",
+  "conversationthread-2130669426173509935",
+  "conversationthread-2130696363348308060",
+  "conversationthread-2130689552381518171",
+  "conversationthread-2130825208202133646",
+  "conversationthread-2130784014479106521",
+  "conversationthread-2130681216131076240",
+  "conversationthread-2130757018227270094",
+  "conversationthread-2130674732240458212",
+  "conversationthread-2130722886621233378",
+  "conversationthread-2130674408075251923",
+  "conversationthread-2130813368772841657",
+  "cursor-bottom-2130855131573386853",
+  "cursor-top-2130855179266818049",
+  "tweet-2130666063532872186",
+  "tweet-2130509109317468208",
+  "tweet-2130593272234127766",
+  "tweet-2130521546569716002",
+  "tweet-2130756310018949218",
+  "tweet-2130790508834238603",
+  "tweet-2130847420112068641",
+  "tweet-2130595691764613554",
+  "tweet-2130733246522527928",
+  "tweet-2130728606871810550",
+  "tweet-2130609818083934369",
+  "tweet-2130629198226317348",
+  "tweet-2130631727542346208",
+  "tweet-2130661514524917808",
+  "tweet-2130651205085155650",
+  "tweet-2130620906955567353",
+  "tweet-2130632906163015841",
+  "tweet-2130635320039207102",
+  "tweet-2130758623806783883",
+  "tweet-2130719824246657214",
+  "tweet-2130807016952049669",
+  "tweet-2130509007437598837",
+  "tweet-2130722525092925854",
+  "tweet-2130539382914654660",
+  "tweet-2130724469228659146",
+  "tweet-2130777500716535876",
+  "home-conversation-2130682281463583052",
+  "tweet-2130744997943316875",
+  "cursor-bottom-2130855179266818013"
+ ],
+ "records": {
+  "VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==": {
+   "__id": "VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==",
+   "__typename": "Tweet",
+   "rest_id": "2130728852490186827",
+   "core": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:core"
+   },
+   "reply_to_results": null,
+   "reply_to_user_results": null,
+   "quoted_tweet_results": {
+    "__ref": "TweetResults:2130350726199353702"
+   },
+   "exclusive_tweet_info": null,
+   "trusted_friends_info_result": null,
+   "counts": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:counts"
+   },
+   "views": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:views"
+   },
+   "media_entities2": {
+    "__refs": []
+   },
+   "card": null,
+   "edit_control": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:edit_control"
+   },
+   "birdwatch_pivot": null,
+   "article": null,
+   "legacy": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:legacy"
+   },
+   "details": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:details"
+   },
+   "id": "VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==",
+   "previous_counts": null,
+   "community_results": null,
+   "url_entities": {
+    "__refs": []
+   },
+   "jetfuel_attachment": null,
+   "mention_entities": {
+    "__refs": []
+   },
+   "cashtag_attachments": {
+    "__refs": []
+   },
+   "note_tweet": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:note_tweet"
+   },
+   "content_disclosure": null,
+   "grok_share_attachment": null,
+   "reaction_context": null,
+   "super_follows_conversation_user_results": null,
+   "live_event_post_context": null,
+   "quick_promote_eligibility": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:quick_promote_eligibility"
+   },
+   "sports_post_context": null,
+   "perspective": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:perspective"
+   },
+   "unmention_data": {
+    "__ref": "VW5tZW50aW9uczoKAAEdkd6aLVpwSw8AAgoAAAAAAA=="
+   },
+   "grok_analysis_followups": null,
+   "grok_annotations": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_annotations"
+   },
+   "conversation_muted": false,
+   "grok_analysis_button": true,
+   "grok_translated_post_with_availability": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability"
+   }
+  },
+  "VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==": {
+   "__id": "VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==",
+   "__typename": "Tweet",
+   "rest_id": "2130350726199353702",
+   "core": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:core"
+   },
+   "id": "VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==",
+   "reply_to_results": null,
+   "reply_to_user_results": null,
+   "quoted_tweet_results": null,
+   "exclusive_tweet_info": null,
+   "trusted_friends_info_result": null,
+   "counts": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:counts"
+   },
+   "views": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:views"
+   },
+   "media_entities2": {
+    "__refs": [
+     "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0"
+    ]
+   },
+   "card": null,
+   "edit_control": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:edit_control"
+   },
+   "birdwatch_pivot": null,
+   "article": null,
+   "legacy": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:legacy"
+   },
+   "grok_share_attachment": null,
+   "details": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:details"
+   },
+   "cashtag_attachments": {
+    "__refs": []
+   },
+   "url_entities": {
+    "__refs": []
+   },
+   "mention_entities": {
+    "__refs": []
+   },
+   "note_tweet": null,
+   "content_disclosure": null,
+   "reaction_context": null,
+   "super_follows_conversation_user_results": null,
+   "jetfuel_attachment": null,
+   "unmention_data": {
+    "__ref": "VW5tZW50aW9uczoKAAEdkIayyhuhZg8AAgoAAAAAAA=="
+   },
+   "grok_annotations": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_annotations"
+   },
+   "grok_translated_post_with_availability": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_translated_post_with_availability"
+   }
+  },
+  "VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==": {
+   "__id": "VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==",
+   "__typename": "Tweet",
+   "rest_id": "2130784972675907760",
+   "core": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:core"
+   },
+   "reply_to_results": null,
+   "reply_to_user_results": null,
+   "quoted_tweet_results": null,
+   "exclusive_tweet_info": null,
+   "trusted_friends_info_result": null,
+   "counts": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:counts"
+   },
+   "views": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:views"
+   },
+   "media_entities2": {
+    "__refs": [
+     "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0",
+     "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1"
+    ]
+   },
+   "card": null,
+   "edit_control": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:edit_control"
+   },
+   "birdwatch_pivot": null,
+   "article": null,
+   "legacy": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy"
+   },
+   "details": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:details"
+   },
+   "id": "VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==",
+   "previous_counts": null,
+   "community_results": null,
+   "url_entities": {
+    "__refs": []
+   },
+   "jetfuel_attachment": null,
+   "mention_entities": {
+    "__refs": []
+   },
+   "cashtag_attachments": {
+    "__refs": []
+   },
+   "note_tweet": null,
+   "content_disclosure": null,
+   "grok_share_attachment": null,
+   "reaction_context": null,
+   "super_follows_conversation_user_results": null,
+   "live_event_post_context": null,
+   "quick_promote_eligibility": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:quick_promote_eligibility"
+   },
+   "sports_post_context": null,
+   "perspective": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:perspective"
+   },
+   "unmention_data": {
+    "__ref": "VW5tZW50aW9uczoKAAEdkhGkrRaAsA8AAgoAAAAAAA=="
+   },
+   "grok_analysis_followups": null,
+   "grok_annotations": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_annotations"
+   },
+   "conversation_muted": false,
+   "grok_analysis_button": true,
+   "grok_translated_post_with_availability": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability"
+   }
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:core": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:core",
+   "__typename": "TweetCore",
+   "user_results": {
+    "__ref": "VXNlclJlc3VsdHM6MTUzODUyMTgwMTI2NDk3MTc3Ng=="
+   }
+  },
+  "TweetResults:2130350726199353702": {
+   "__id": "TweetResults:2130350726199353702",
+   "__typename": "TweetResults",
+   "rest_id": "2130350726199353702",
+   "result": {
+    "__ref": "VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg=="
+   },
+   "id": "VHdlZXRSZXN1bHRzOjIxMzAzNTA3MjYxOTkzNTM3MDI="
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:counts": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:counts",
+   "__typename": "ApiCounts",
+   "reply_count": 73,
+   "retweet_count": 404,
+   "favorite_count": 3498,
+   "quote_count": 10,
+   "bookmark_count": 426
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:views": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:views",
+   "__typename": "ViewCountInfo",
+   "count": "112291"
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:edit_control": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:edit_control",
+   "__typename": "EditControlInitial",
+   "edit_tweet_ids": [
+    "2130728852490186827"
+   ],
+   "editable_until_msecs": "1796843920000",
+   "edits_remaining": "5",
+   "is_edit_eligible": true
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:legacy": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:legacy",
+   "__typename": "LegacyTweet",
+   "retweeted_status_results": null,
+   "possibly_sensitive": null,
+   "entities": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:legacy:entities"
+   },
+   "lang": "en",
+   "quoted_status_permalink": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:legacy:quoted_status_permalink"
+   },
+   "conversation_id_str": "2130728852490186827"
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:details": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:details",
+   "__typename": "TBirdData",
+   "full_text": "full_text of the post",
+   "display_text_range": [
+    0,
+    284
+   ],
+   "self_thread_metadata": null,
+   "smarttags": {
+    "__refs": []
+   },
+   "hashtag_entities": {
+    "__refs": []
+   },
+   "cashtag_entities": {
+    "__refs": []
+   },
+   "created_at_ms": 1796840320000,
+   "conversation_control": null
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:note_tweet": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:note_tweet",
+   "__typename": "NoteTweetData",
+   "is_expandable": true,
+   "note_tweet_results": {
+    "__ref": "Tm90ZVR3ZWV0UmVzdWx0czoyMTMwNzI4ODUyNDMxNDQ2MDE2"
+   }
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:quick_promote_eligibility": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:quick_promote_eligibility",
+   "__typename": "TweetQuickPromoteEligibilityResponse",
+   "eligibility": "IneligibleNotVerified"
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:perspective": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:perspective",
+   "__typename": "StatusPerspective",
+   "bookmarked": null,
+   "favorited": false,
+   "retweeted": false
+  },
+  "VW5tZW50aW9uczoKAAEdkd6aLVpwSw8AAgoAAAAAAA==": {
+   "__id": "VW5tZW50aW9uczoKAAEdkd6aLVpwSw8AAgoAAAAAAA==",
+   "__typename": "Unmentions",
+   "hydrate": null,
+   "id": "VW5tZW50aW9uczoKAAEdkd6aLVpwSw8AAgoAAAAAAA=="
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_annotations": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_annotations",
+   "__typename": "GrokAnnotations",
+   "is_image_editable_by_grok": true
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability",
+   "__typename": "ApiGrokTranslateResponse",
+   "is_available": true,
+   "data": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability:data"
+   }
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:core": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:core",
+   "__typename": "TweetCore",
+   "user_results": {
+    "__ref": "VXNlclJlc3VsdHM6MTM4OTQ0NzE5MjQxOTU4NjA1MA=="
+   }
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:counts": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:counts",
+   "__typename": "ApiCounts",
+   "reply_count": 391,
+   "retweet_count": 440,
+   "favorite_count": 6772,
+   "quote_count": 162
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:views": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:views",
+   "__typename": "ViewCountInfo",
+   "count": "501718"
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0",
+   "__typename": "ApiMediaEntity",
+   "id_str": "2130350710499991552",
+   "type": "video",
+   "additional_media_info": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:additional_media_info"
+   },
+   "media_url_https": "https://pbs.twimg.com/amplify_video_thumb/FAKE001/img/YOgBrSXDzMSkAnsZ.jpg",
+   "sensitive_media_warning": null,
+   "indices": [
+    26,
+    49
+   ],
+   "ext_alt_text": null,
+   "original_info": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:original_info"
+   },
+   "video_info": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info"
+   },
+   "source_user_results": null,
+   "ext_media_availability": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:ext_media_availability"
+   },
+   "source_status_id_str": null,
+   "expanded_url": "https://x.com/user1/status/2130350726199353702/video/1",
+   "ext_playlists": {
+    "__refs": []
+   },
+   "allow_download_status": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:allow_download_status"
+   },
+   "grok_post_id": null,
+   "possibly_sensitive": null
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:edit_control": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:edit_control",
+   "__typename": "EditControlInitial",
+   "edit_tweet_ids": [
+    "2130350726199353702"
+   ]
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:legacy": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:legacy",
+   "__typename": "LegacyTweet",
+   "retweeted_status_results": null,
+   "possibly_sensitive": false,
+   "entities": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:legacy:entities"
+   },
+   "lang": "en"
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:details": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:details",
+   "__typename": "TBirdData",
+   "smarttags": {
+    "__refs": []
+   },
+   "full_text": "full_text of the post",
+   "display_text_range": [
+    0,
+    25
+   ],
+   "hashtag_entities": {
+    "__refs": []
+   },
+   "cashtag_entities": {
+    "__refs": []
+   },
+   "created_at_ms": 1796750167000,
+   "self_thread_metadata": null
+  },
+  "VW5tZW50aW9uczoKAAEdkIayyhuhZg8AAgoAAAAAAA==": {
+   "__id": "VW5tZW50aW9uczoKAAEdkIayyhuhZg8AAgoAAAAAAA==",
+   "__typename": "Unmentions",
+   "hydrate": null,
+   "id": "VW5tZW50aW9uczoKAAEdkIayyhuhZg8AAgoAAAAAAA=="
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_annotations": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_annotations",
+   "__typename": "GrokAnnotations",
+   "is_image_editable_by_grok": true
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_translated_post_with_availability": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_translated_post_with_availability",
+   "__typename": "ApiGrokTranslateResponse",
+   "is_available": true,
+   "data": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_translated_post_with_availability:data"
+   }
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:core": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:core",
+   "__typename": "TweetCore",
+   "user_results": {
+    "__ref": "VXNlclJlc3VsdHM6NzY3NjYwMTg="
+   }
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:counts": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:counts",
+   "__typename": "ApiCounts",
+   "reply_count": 130,
+   "retweet_count": 138,
+   "favorite_count": 7414,
+   "quote_count": 29,
+   "bookmark_count": 472
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:views": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:views",
+   "__typename": "ViewCountInfo",
+   "count": "289117"
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0",
+   "__typename": "ApiMediaEntity",
+   "id_str": "2130784969496600576",
+   "type": "photo",
+   "additional_media_info": null,
+   "expanded_url": "https://x.com/user2/status/2130784972675907760/photo/1",
+   "source_status_id_str": null,
+   "source_user_results": null,
+   "video_info": null,
+   "media_url_https": "https://pbs.twimg.com/media/FAKE002.jpg",
+   "ext_media_availability": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0:ext_media_availability"
+   },
+   "allow_download_status": null,
+   "sensitive_media_warning": null,
+   "grok_post_id": null,
+   "indices": [
+    240,
+    263
+   ],
+   "native_editor_info": null,
+   "original_info": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0:original_info"
+   },
+   "ext_alt_text": null,
+   "ext_playlists": {
+    "__refs": []
+   },
+   "features": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0:features"
+   },
+   "possibly_sensitive": null
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1",
+   "__typename": "ApiMediaEntity",
+   "id_str": "2130784969450479616",
+   "type": "photo",
+   "additional_media_info": null,
+   "expanded_url": "https://x.com/user2/status/2130784972675907760/photo/2",
+   "source_status_id_str": null,
+   "source_user_results": null,
+   "video_info": null,
+   "media_url_https": "https://pbs.twimg.com/media/FAKE003.jpg",
+   "ext_media_availability": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1:ext_media_availability"
+   },
+   "allow_download_status": null,
+   "sensitive_media_warning": null,
+   "grok_post_id": null,
+   "indices": [
+    240,
+    263
+   ],
+   "native_editor_info": null,
+   "original_info": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1:original_info"
+   },
+   "ext_alt_text": null,
+   "ext_playlists": {
+    "__refs": []
+   },
+   "features": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1:features"
+   },
+   "possibly_sensitive": null
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:edit_control": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:edit_control",
+   "__typename": "EditControlInitial",
+   "edit_tweet_ids": [
+    "2130784972675907760"
+   ],
+   "editable_until_msecs": "1796857300000",
+   "edits_remaining": "5",
+   "is_edit_eligible": false
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy",
+   "__typename": "LegacyTweet",
+   "retweeted_status_results": null,
+   "possibly_sensitive": false,
+   "entities": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy:entities"
+   },
+   "lang": "en",
+   "quoted_status_permalink": null,
+   "conversation_id_str": "2130784972675907760"
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:details": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:details",
+   "__typename": "TBirdData",
+   "full_text": "full_text of the post",
+   "display_text_range": [
+    0,
+    239
+   ],
+   "self_thread_metadata": null,
+   "smarttags": {
+    "__refs": []
+   },
+   "hashtag_entities": {
+    "__refs": []
+   },
+   "cashtag_entities": {
+    "__refs": []
+   },
+   "created_at_ms": 1796853700000,
+   "conversation_control": null
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:quick_promote_eligibility": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:quick_promote_eligibility",
+   "__typename": "TweetQuickPromoteEligibilityResponse",
+   "eligibility": "IneligibleNotVerified"
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:perspective": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:perspective",
+   "__typename": "StatusPerspective",
+   "bookmarked": null,
+   "favorited": false,
+   "retweeted": false
+  },
+  "VW5tZW50aW9uczoKAAEdkhGkrRaAsA8AAgoAAAAAAA==": {
+   "__id": "VW5tZW50aW9uczoKAAEdkhGkrRaAsA8AAgoAAAAAAA==",
+   "__typename": "Unmentions",
+   "hydrate": null,
+   "id": "VW5tZW50aW9uczoKAAEdkhGkrRaAsA8AAgoAAAAAAA=="
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_annotations": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_annotations",
+   "__typename": "GrokAnnotations",
+   "is_image_editable_by_grok": true
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability",
+   "__typename": "ApiGrokTranslateResponse",
+   "is_available": true,
+   "data": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability:data"
+   }
+  },
+  "VXNlclJlc3VsdHM6MTUzODUyMTgwMTI2NDk3MTc3Ng==": {
+   "__id": "VXNlclJlc3VsdHM6MTUzODUyMTgwMTI2NDk3MTc3Ng==",
+   "__typename": "UserResults",
+   "result": {
+    "__ref": "VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2"
+   },
+   "id": "VXNlclJlc3VsdHM6MTUzODUyMTgwMTI2NDk3MTc3Ng=="
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:legacy:entities": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:legacy:entities",
+   "__typename": "EntitySet",
+   "timestamps": null,
+   "urls": null,
+   "media": null
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:legacy:quoted_status_permalink": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:legacy:quoted_status_permalink",
+   "__typename": "ApiShortenedUrl",
+   "expanded": "https://twitter.com/user1/status/2130350726199353702"
+  },
+  "Tm90ZVR3ZWV0UmVzdWx0czoyMTMwNzI4ODUyNDMxNDQ2MDE2": {
+   "__id": "Tm90ZVR3ZWV0UmVzdWx0czoyMTMwNzI4ODUyNDMxNDQ2MDE2",
+   "__typename": "NoteTweetResults",
+   "result": {
+    "__ref": "Tm90ZVR3ZWV0OjIxMzA3Mjg4NTI0MzE0NDYwMTY="
+   },
+   "id": "Tm90ZVR3ZWV0UmVzdWx0czoyMTMwNzI4ODUyNDMxNDQ2MDE2"
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability:data": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability:data",
+   "__typename": "ApiGrokTranslateData",
+   "translation": "translation of the post",
+   "localized_source_language": null,
+   "source_language": "en",
+   "preview_translation": "preview_translation of the post",
+   "entities": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability:data:entities"
+   },
+   "associated_data": {
+    "__ref": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability:data:associated_data"
+   }
+  },
+  "VXNlclJlc3VsdHM6MTM4OTQ0NzE5MjQxOTU4NjA1MA==": {
+   "__id": "VXNlclJlc3VsdHM6MTM4OTQ0NzE5MjQxOTU4NjA1MA==",
+   "__typename": "UserResults",
+   "result": {
+    "__ref": "VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw"
+   },
+   "id": "VXNlclJlc3VsdHM6MTM4OTQ0NzE5MjQxOTU4NjA1MA=="
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:additional_media_info": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:additional_media_info",
+   "__typename": "ApiMediaMetadata",
+   "monetizable": false,
+   "title": null,
+   "description": null,
+   "call_to_actions": null
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:original_info": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:original_info",
+   "__typename": "ApiMediaEntityOriginalInfo",
+   "width": 1264,
+   "height": 720
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info",
+   "__typename": "ApiMediaEntityVideoInfo",
+   "duration_millis": 7825,
+   "variants": {
+    "__refs": [
+     "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:0",
+     "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:1",
+     "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:2",
+     "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:3"
+    ]
+   }
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:ext_media_availability": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:ext_media_availability",
+   "__typename": "ApiMediaAvailability",
+   "reason": null,
+   "status": "Available",
+   "unavailability_info": null
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:allow_download_status": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:allow_download_status",
+   "__typename": "AllowDownloadStatus",
+   "allow_download": true
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:legacy:entities": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:legacy:entities",
+   "__typename": "EntitySet",
+   "urls": null,
+   "timestamps": null,
+   "media": {
+    "__refs": [
+     "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:legacy:entities:media:0"
+    ]
+   }
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_translated_post_with_availability:data": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_translated_post_with_availability:data",
+   "__typename": "ApiGrokTranslateData",
+   "translation": "translation of the post",
+   "localized_source_language": null,
+   "source_language": "en",
+   "preview_translation": null,
+   "entities": {
+    "__ref": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_translated_post_with_availability:data:entities"
+   }
+  },
+  "VXNlclJlc3VsdHM6NzY3NjYwMTg=": {
+   "__id": "VXNlclJlc3VsdHM6NzY3NjYwMTg=",
+   "__typename": "UserResults",
+   "result": {
+    "__ref": "VXNlcjo3Njc2NjAxOA=="
+   },
+   "id": "VXNlclJlc3VsdHM6NzY3NjYwMTg="
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0:ext_media_availability": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0:ext_media_availability",
+   "__typename": "ApiMediaAvailability",
+   "reason": null,
+   "status": "Available",
+   "unavailability_info": null
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0:original_info": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0:original_info",
+   "__typename": "ApiMediaEntityOriginalInfo",
+   "width": 1400,
+   "height": 1400
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0:features": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:0:features",
+   "__typename": "ApiMediaEntityFeatures",
+   "all": null
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1:ext_media_availability": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1:ext_media_availability",
+   "__typename": "ApiMediaAvailability",
+   "reason": null,
+   "status": "Available",
+   "unavailability_info": null
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1:original_info": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1:original_info",
+   "__typename": "ApiMediaEntityOriginalInfo",
+   "width": 1400,
+   "height": 1400
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1:features": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:media_entities2:1:features",
+   "__typename": "ApiMediaEntityFeatures",
+   "all": null
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy:entities": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy:entities",
+   "__typename": "EntitySet",
+   "timestamps": null,
+   "urls": null,
+   "media": {
+    "__refs": [
+     "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy:entities:media:0",
+     "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy:entities:media:1"
+    ]
+   }
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability:data": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability:data",
+   "__typename": "ApiGrokTranslateData",
+   "translation": "translation of the post",
+   "localized_source_language": null,
+   "source_language": "en",
+   "preview_translation": null,
+   "entities": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability:data:entities"
+   },
+   "associated_data": {
+    "__ref": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability:data:associated_data"
+   }
+  },
+  "VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2": {
+   "__id": "VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2",
+   "__typename": "User",
+   "rest_id": "1538521801264971776",
+   "relationship_perspectives": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:relationship_perspectives"
+   },
+   "super_following": false,
+   "super_followed_by": false,
+   "super_follow_eligible": false,
+   "identity_profile_labels_highlighted_label": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:identity_profile_labels_highlighted_label"
+   },
+   "core": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:core"
+   },
+   "id": "VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2",
+   "privacy": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:privacy"
+   },
+   "avatar": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:avatar"
+   },
+   "profile_image_shape": "Circle",
+   "verification": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:verification"
+   },
+   "location": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:location"
+   },
+   "profile_bio": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:profile_bio"
+   },
+   "relationship_counts": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:relationship_counts"
+   },
+   "tweet_counts": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:tweet_counts"
+   },
+   "parody_commentary_fan_label": "None",
+   "professional": null,
+   "follow_request_sent": false,
+   "is_following": false,
+   "pinned_items": {
+    "__ref": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:pinned_items"
+   }
+  },
+  "Tm90ZVR3ZWV0OjIxMzA3Mjg4NTI0MzE0NDYwMTY=": {
+   "__id": "Tm90ZVR3ZWV0OjIxMzA3Mjg4NTI0MzE0NDYwMTY=",
+   "__typename": "NoteTweet",
+   "text": "text of the post",
+   "id": "Tm90ZVR3ZWV0OjIxMzA3Mjg4NTI0MzE0NDYwMTY=",
+   "entity_set": {
+    "__ref": "client:Tm90ZVR3ZWV0OjIxMzA3Mjg4NTI0MzE0NDYwMTY=:entity_set"
+   }
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability:data:entities": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability:data:entities",
+   "__typename": "ApiGrokTranslateEntitySet",
+   "hashtags": {
+    "__refs": []
+   },
+   "symbols": {
+    "__refs": []
+   },
+   "urls": {
+    "__refs": []
+   },
+   "timestamps": {
+    "__refs": []
+   },
+   "user_mentions": {
+    "__refs": []
+   }
+  },
+  "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability:data:associated_data": {
+   "__id": "client:VHdlZXQ6MjEzMDcyODg1MjQ5MDE4NjgyNw==:grok_translated_post_with_availability:data:associated_data",
+   "__typename": "ApiGrokTranslateAssociatedData",
+   "poll_translations": null
+  },
+  "VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw": {
+   "__id": "VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw",
+   "__typename": "User",
+   "rest_id": "1389447192419586050",
+   "id": "VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw",
+   "relationship_perspectives": {
+    "__ref": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:relationship_perspectives"
+   },
+   "super_following": false,
+   "super_followed_by": false,
+   "super_follow_eligible": false,
+   "identity_profile_labels_highlighted_label": {
+    "__ref": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:identity_profile_labels_highlighted_label"
+   },
+   "avatar": {
+    "__ref": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:avatar"
+   },
+   "core": {
+    "__ref": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:core"
+   },
+   "profile_image_shape": "Circle",
+   "privacy": {
+    "__ref": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:privacy"
+   },
+   "verification": {
+    "__ref": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:verification"
+   },
+   "location": {
+    "__ref": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:location"
+   },
+   "profile_bio": {
+    "__ref": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:profile_bio"
+   },
+   "relationship_counts": {
+    "__ref": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:relationship_counts"
+   },
+   "tweet_counts": {
+    "__ref": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:tweet_counts"
+   },
+   "parody_commentary_fan_label": "None"
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:0": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:0",
+   "__typename": "ApiMediaEntityVideoVariant",
+   "bitrate": null,
+   "content_type": "application/x-mpegURL",
+   "url": "https://video.twimg.com/amplify_video/FAKE001/pl/hTT3_FNZD2uVPLMP.m3u8?tag=29"
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:1": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:1",
+   "__typename": "ApiMediaEntityVideoVariant",
+   "bitrate": 256000,
+   "content_type": "video/mp4",
+   "url": "https://video.twimg.com/amplify_video/FAKE001/vid/avc1/474x270/m5UBNL8UUTfF2x2P.mp4?tag=29"
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:2": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:2",
+   "__typename": "ApiMediaEntityVideoVariant",
+   "bitrate": 832000,
+   "content_type": "video/mp4",
+   "url": "https://video.twimg.com/amplify_video/FAKE001/vid/avc1/632x360/t-VKuSTeOHCPmJfc.mp4?tag=29"
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:3": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:media_entities2:0:video_info:variants:3",
+   "__typename": "ApiMediaEntityVideoVariant",
+   "bitrate": 2176000,
+   "content_type": "video/mp4",
+   "url": "https://video.twimg.com/amplify_video/FAKE001/vid/avc1/1264x720/F45-PMMUIBEwIYoX.mp4?tag=29"
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:legacy:entities:media:0": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:legacy:entities:media:0",
+   "__typename": "ApiMediaEntity",
+   "expanded_url": "https://x.com/user1/status/2130350726199353702/video/1"
+  },
+  "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_translated_post_with_availability:data:entities": {
+   "__id": "client:VHdlZXQ6MjEzMDM1MDcyNjE5OTM1MzcwMg==:grok_translated_post_with_availability:data:entities",
+   "__typename": "ApiGrokTranslateEntitySet",
+   "hashtags": {
+    "__refs": []
+   },
+   "symbols": {
+    "__refs": []
+   },
+   "urls": {
+    "__refs": []
+   },
+   "timestamps": {
+    "__refs": []
+   },
+   "user_mentions": {
+    "__refs": []
+   }
+  },
+  "VXNlcjo3Njc2NjAxOA==": {
+   "__id": "VXNlcjo3Njc2NjAxOA==",
+   "__typename": "User",
+   "rest_id": "76766018",
+   "relationship_perspectives": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:relationship_perspectives"
+   },
+   "super_following": false,
+   "super_followed_by": false,
+   "super_follow_eligible": true,
+   "identity_profile_labels_highlighted_label": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:identity_profile_labels_highlighted_label"
+   },
+   "core": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:core"
+   },
+   "id": "VXNlcjo3Njc2NjAxOA==",
+   "privacy": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:privacy"
+   },
+   "avatar": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:avatar"
+   },
+   "profile_image_shape": "Square",
+   "verification": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:verification"
+   },
+   "location": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:location"
+   },
+   "profile_bio": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:profile_bio"
+   },
+   "relationship_counts": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:relationship_counts"
+   },
+   "tweet_counts": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:tweet_counts"
+   },
+   "parody_commentary_fan_label": "None",
+   "professional": {
+    "__ref": "UHJvZmVzc2lvbmFsOjE1NDY4NjYyOTkwOTk0MDIyNDA="
+   },
+   "follow_request_sent": false,
+   "is_following": false,
+   "pinned_items": {
+    "__ref": "client:VXNlcjo3Njc2NjAxOA==:pinned_items"
+   }
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy:entities:media:0": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy:entities:media:0",
+   "__typename": "ApiMediaEntity",
+   "expanded_url": "https://x.com/user2/status/2130784972675907760/photo/1"
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy:entities:media:1": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:legacy:entities:media:1",
+   "__typename": "ApiMediaEntity",
+   "expanded_url": "https://x.com/user2/status/2130784972675907760/photo/2"
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability:data:entities": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability:data:entities",
+   "__typename": "ApiGrokTranslateEntitySet",
+   "hashtags": {
+    "__refs": []
+   },
+   "symbols": {
+    "__refs": []
+   },
+   "urls": {
+    "__refs": []
+   },
+   "timestamps": {
+    "__refs": []
+   },
+   "user_mentions": {
+    "__refs": []
+   }
+  },
+  "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability:data:associated_data": {
+   "__id": "client:VHdlZXQ6MjEzMDc4NDk3MjY3NTkwNzc2MA==:grok_translated_post_with_availability:data:associated_data",
+   "__typename": "ApiGrokTranslateAssociatedData",
+   "poll_translations": null
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:relationship_perspectives": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:relationship_perspectives",
+   "__typename": "UserRelationshipPerspectives",
+   "following": false,
+   "followed_by": false,
+   "blocking": false,
+   "muting": false
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:identity_profile_labels_highlighted_label": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:identity_profile_labels_highlighted_label",
+   "__typename": "HighlightedUserLabelResponse",
+   "label": null
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:core": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:core",
+   "__typename": "UserCore",
+   "screen_name": "user3",
+   "name": "name of the post"
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:privacy": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:privacy",
+   "__typename": "UserPrivacy",
+   "protected": false
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:avatar": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:avatar",
+   "__typename": "UserAvatar",
+   "image_url": "https://pbs.twimg.com/profile_images/1/avatar_normal.jpg"
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:verification": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:verification",
+   "__typename": "UserVerification",
+   "is_blue_verified": true,
+   "verified_type": null
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:location": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:location",
+   "__typename": "UserLocation",
+   "location": ""
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:profile_bio": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:profile_bio",
+   "__typename": "UserBio",
+   "description": "description of the post"
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:relationship_counts": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:relationship_counts",
+   "__typename": "UserRelationshipCounts",
+   "followers": 9840,
+   "following": 4734
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:tweet_counts": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:tweet_counts",
+   "__typename": "UserTweetCounts",
+   "tweets": 18736
+  },
+  "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:pinned_items": {
+   "__id": "client:VXNlcjoxNTM4NTIxODAxMjY0OTcxNzc2:pinned_items",
+   "__typename": "UserPinnedInfo",
+   "tweet_ids_str": [
+    "2020982724358476095"
+   ]
+  },
+  "client:Tm90ZVR3ZWV0OjIxMzA3Mjg4NTI0MzE0NDYwMTY=:entity_set": {
+   "__id": "client:Tm90ZVR3ZWV0OjIxMzA3Mjg4NTI0MzE0NDYwMTY=:entity_set",
+   "__typename": "EntitySet",
+   "media": null,
+   "hashtags": {
+    "__refs": []
+   },
+   "symbols": {
+    "__refs": []
+   },
+   "smarttags": {
+    "__refs": []
+   },
+   "urls": {
+    "__refs": []
+   },
+   "user_mentions": {
+    "__refs": []
+   },
+   "timestamps": null
+  },
+  "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:relationship_perspectives": {
+   "__id": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:relationship_perspectives",
+   "__typename": "UserRelationshipPerspectives",
+   "following": false,
+   "followed_by": false
+  },
+  "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:identity_profile_labels_highlighted_label": {
+   "__id": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:identity_profile_labels_highlighted_label",
+   "__typename": "HighlightedUserLabelResponse",
+   "label": null
+  },
+  "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:avatar": {
+   "__id": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:avatar",
+   "__typename": "UserAvatar",
+   "image_url": "https://pbs.twimg.com/profile_images/1/avatar_normal.jpg"
+  },
+  "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:core": {
+   "__id": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:core",
+   "__typename": "UserCore",
+   "screen_name": "user1",
+   "name": "name of the post"
+  },
+  "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:privacy": {
+   "__id": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:privacy",
+   "__typename": "UserPrivacy",
+   "protected": false
+  },
+  "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:verification": {
+   "__id": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:verification",
+   "__typename": "UserVerification",
+   "is_blue_verified": false,
+   "verified_type": null
+  },
+  "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:location": {
+   "__id": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:location",
+   "__typename": "UserLocation",
+   "location": "location of the post"
+  },
+  "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:profile_bio": {
+   "__id": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:profile_bio",
+   "__typename": "UserBio",
+   "description": "description of the post"
+  },
+  "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:relationship_counts": {
+   "__id": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:relationship_counts",
+   "__typename": "UserRelationshipCounts",
+   "followers": 13644,
+   "following": 519
+  },
+  "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:tweet_counts": {
+   "__id": "client:VXNlcjoxMzg5NDQ3MTkyNDE5NTg2MDUw:tweet_counts",
+   "__typename": "UserTweetCounts",
+   "tweets": 15144
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:relationship_perspectives": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:relationship_perspectives",
+   "__typename": "UserRelationshipPerspectives",
+   "following": false,
+   "followed_by": false,
+   "blocking": false,
+   "muting": false
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:identity_profile_labels_highlighted_label": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:identity_profile_labels_highlighted_label",
+   "__typename": "HighlightedUserLabelResponse",
+   "label": null
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:core": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:core",
+   "__typename": "UserCore",
+   "screen_name": "user2",
+   "name": "name of the post"
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:privacy": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:privacy",
+   "__typename": "UserPrivacy",
+   "protected": false
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:avatar": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:avatar",
+   "__typename": "UserAvatar",
+   "image_url": "https://pbs.twimg.com/profile_images/1/avatar_normal.jpg"
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:verification": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:verification",
+   "__typename": "UserVerification",
+   "is_blue_verified": true,
+   "verified_type": "Business"
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:location": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:location",
+   "__typename": "UserLocation",
+   "location": "location of the post"
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:profile_bio": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:profile_bio",
+   "__typename": "UserBio",
+   "description": "description of the post"
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:relationship_counts": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:relationship_counts",
+   "__typename": "UserRelationshipCounts",
+   "followers": 1456064,
+   "following": 962
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:tweet_counts": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:tweet_counts",
+   "__typename": "UserTweetCounts",
+   "tweets": 147250
+  },
+  "UHJvZmVzc2lvbmFsOjE1NDY4NjYyOTkwOTk0MDIyNDA=": {
+   "__id": "UHJvZmVzc2lvbmFsOjE1NDY4NjYyOTkwOTk0MDIyNDA=",
+   "__typename": "Professional",
+   "rest_id": "1546866299099402240",
+   "id": "UHJvZmVzc2lvbmFsOjE1NDY4NjYyOTkwOTk0MDIyNDA="
+  },
+  "client:VXNlcjo3Njc2NjAxOA==:pinned_items": {
+   "__id": "client:VXNlcjo3Njc2NjAxOA==:pinned_items",
+   "__typename": "UserPinnedInfo",
+   "tweet_ids_str": null
+  }
+ }
+}
