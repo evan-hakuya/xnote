@@ -1,4 +1,3 @@
-import { columnsFor } from './layout.ts'
 import { addStyle, onPageChange, queuePageCheck } from './page.ts'
 import { feedKind, type FeedKind } from './route.ts'
 import type { Settings, Store } from './settings.ts'
@@ -27,6 +26,11 @@ ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radiu
 `
 
 type Lanes = { lanes: number; gap: number } | null
+
+/** How many cards of at least `minWidth` px fit side by side in `width` px. */
+export function columnsFor(width: number, minWidth: number, gap: number) {
+  return Math.max(1, Math.floor((width + gap) / (minWidth + gap)))
+}
 
 /**
  * Keeps `lanes` and `gap` on X's virtualizer: X passes its own options on every render, so they

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { keepLanes } from './masonry.ts'
+import { columnsFor, keepLanes } from './masonry.ts'
 import { isNewPostsControl } from './react.ts'
 import type { Virtualizer } from './x.ts'
 
@@ -16,6 +16,13 @@ function fakeVirtualizer() {
   }
   return { v, renders }
 }
+
+test('fits as many columns as the minimum card width allows', () => {
+  assert.equal(columnsFor(1130, 280, 12), 3)
+  assert.equal(columnsFor(1130, 400, 12), 2)
+  assert.equal(columnsFor(572, 280, 12), 2)
+  assert.equal(columnsFor(200, 280, 12), 1)
+})
 
 test('keeps the lanes across the options X passes on each render, and gives them back', () => {
   const { v, renders } = fakeVirtualizer()
