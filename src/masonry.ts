@@ -23,16 +23,17 @@ html.xnote-masonry div:has(> ul.xnote-grid) { padding-inline: var(--xnote-gap); 
 ul.xnote-grid { --xnote-column: calc((100% - (var(--xnote-lanes) - 1) * var(--xnote-gap)) / var(--xnote-lanes)); margin-top: var(--xnote-gap) !important; }
 ul.xnote-grid > li[data-index] { width: var(--xnote-column) !important; left: calc(var(--xnote-lane, 0) * (var(--xnote-column) + var(--xnote-gap))) !important; }
 ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px; overflow: hidden; }
-/* A card is narrow, so the action row takes the whole card: it starts under the avatar (40px
-   column + 8px gap, and X's own -8px) unless a thread line runs down there. Each button takes the
-   width its count needs instead of an equal share. */
-ul.xnote-grid div:has(> div > [data-post-avatar]):not(:has(> div > [data-post-avatar] + span)) > div > div > ${ACTIONS} { margin-left: -56px; width: calc(100% + 64px); }
+/* A card is narrow: each button takes the width its count needs instead of an equal share, and
+   its hover pill is 6px from the icon instead of 10px. The row overhangs the text by the same 6px
+   (X: 8px), so the first icon still lines up with the text. */
+ul.xnote-grid ${ACTIONS} { margin-inline: -6px; width: calc(100% + 12px); }
 ul.xnote-grid ${ACTIONS} > div { flex: 0 1 auto; }
+ul.xnote-grid ${ACTIONS} :is(button, a) > span:has(> svg) { padding-inline: 6px; }
 /* If it still runs out of room, drop the numbers that matter least: first the views, then the
-   reposts. The icons always stay. Measured: every count fits in 353px, without the views in 324px. */
+   reposts. The icons always stay. Measured: every count fits in 310px, without the views in 275px. */
 ul.xnote-grid ${ACTIONS} { container-type: inline-size; }
-@container (width < 358px) { ul.xnote-grid ${ACTIONS} ${VIEWS} span[dir] { display: none; } }
-@container (width < 328px) { ul.xnote-grid ${ACTIONS} [data-engagement-action="retweet"] span[dir] { display: none; } }
+@container (width < 310px) { ul.xnote-grid ${ACTIONS} ${VIEWS} span[dir] { display: none; } }
+@container (width < 275px) { ul.xnote-grid ${ACTIONS} [data-engagement-action="retweet"] span[dir] { display: none; } }
 `
 
 type Lanes = { lanes: number; gap: number } | null
