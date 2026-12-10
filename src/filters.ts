@@ -52,20 +52,30 @@ const COUNT = 'main > div > div > div > div:not(:has(*))'
 const WORDING = [COMPOSE, ALONE, COUNT, 'main [role="tablist"] [role="tab"]', MENU_ITEM, '[role="tooltip"]', 'aside h2'].join(',')
 
 export function installFilters(store: Store) {
-  let xIcon: string | undefined // X's own favicon, to put back when the classic style goes off
   store.subscribe(queuePageCheck) // a switch that hides entries changes their sizes
 
   onPageChange(() => {
     const values = store.get()
     const classic = values.enabled && values.birdLogo
 
+    // X sets its favicon's href again on each page, and its .ico download can land after ours,
+    // so X's links are switched off (rel renamed) and the bird is a link of xnote's own.
     // X shows unread notifications as "(3)" in the title and as a dot on the favicon.
-    const icon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]')
-    if (icon) {
-      if (!icon.href.startsWith('data:')) xIcon = icon.href
-      const wanted = classic ? (/^\(\d/.test(document.title) ? BIRD_ICON_UNREAD : BIRD_ICON) : xIcon
-      if (wanted && icon.href !== wanted) icon.href = wanted
+    for (const link of document.querySelectorAll<HTMLLinkElement>(classic ? 'link[rel~="icon"]:not(#xnote-icon)' : 'link[data-xnote-rel]')) {
+      if (classic) {
+        link.dataset.xnoteRel = link.rel
+        link.rel = 'xnote-off'
+      } else {
+        link.rel = link.dataset.xnoteRel!
+        delete link.dataset.xnoteRel
+      }
     }
+    let bird = document.querySelector<HTMLLinkElement>('#xnote-icon')
+    if (classic) {
+      if (!bird) document.head.append(bird = Object.assign(document.createElement('link'), { id: 'xnote-icon', rel: 'icon' }))
+      const wanted = /^\(\d/.test(document.title) ? BIRD_ICON_UNREAD : BIRD_ICON
+      if (bird.href !== wanted) bird.href = wanted
+    } else bird?.remove()
     if (!values.enabled) return
 
     // Mark each entry with what it is. The style rules in tweaks.ts hide by these marks. X reuses
