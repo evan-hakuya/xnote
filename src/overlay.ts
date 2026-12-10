@@ -268,10 +268,21 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
     const backdrop = document.createElement('div')
     backdrop.id = 'xnote-backdrop'
     backdrop.setAttribute('aria-hidden', 'true')
-    for (const source of [nav, main]) {
+    // The side column's box is as tall as the page; what shows is a sticky box in it, which
+    // would not stick in the copy. The copy is of that box.
+    const rail = [...nav.children].find((child) => getComputedStyle(child).position === 'sticky') ?? nav
+    const page0 = getComputedStyle(document.body)
+    for (const source of [rail, main]) {
       const rect = source.getBoundingClientRect()
       const copy = copyOf(source, true)
       copy.style.cssText = `position:absolute;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;max-width:none;margin:0;`
+      // The copy hangs from <body> and is no <main>: it takes the variables it had from its
+      // ancestors and from rules on <main>, such as the width of the masonry's columns.
+      const own = getComputedStyle(source)
+      for (const name of own) {
+        const value = own.getPropertyValue(name)
+        if (name.startsWith('--') && value !== page0.getPropertyValue(name)) copy.style.setProperty(name, value)
+      }
       backdrop.append(copy)
     }
     const cover = document.createElement('div')
