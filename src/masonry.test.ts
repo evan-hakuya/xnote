@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { columnsFor, keepLanes } from './masonry.ts'
+import { columnsFor, keepLanes, restoredLanes } from './masonry.ts'
 import { isNewPostsControl } from './react.ts'
 import type { Virtualizer } from './x.ts'
 
@@ -57,4 +57,14 @@ test('recognises both new-post controls without relying on translated text or a 
   assert.equal(isNewPostsControl(target), true)
   cell.__reactFiber$test.memoizedProps.item.id = '$footer'
   assert.equal(isNewPostsControl(target), false)
+})
+
+test('a list that comes back with sizes in lanes gets the lanes from the start; others keep theirs', () => {
+  const want = { lanes: 3, gap: 12 }
+  const back = { lanes: 1, initialMeasurementsCache: [{ lane: 0 }, { lane: 2 }] }
+  assert.deepEqual(restoredLanes(back, want), { ...back, lanes: 3, gap: 12 })
+  const replies = { lanes: 1, initialMeasurementsCache: [{ lane: 0 }, { lane: 0 }] }
+  assert.equal(restoredLanes(replies, want), replies)
+  assert.equal(restoredLanes({ lanes: 1 }, want).lanes, 1)
+  assert.equal(restoredLanes(back, null), back)
 })

@@ -1,12 +1,10 @@
 import { t } from './i18n.ts'
-import { installGallerySwipe } from './gallery-swipe.ts'
-import { contextFromPermalink, createMediaToolbox, mediaFromNode } from './media-download.ts'
-import { entityMedia } from './media-preview.ts'
+import { createMediaToolbox, mediaOfPost } from './media-download.ts'
 import { addStyle, onPageChange, queuePageCheck } from './page.ts'
-import { fibers } from './react.ts'
 import { feedKind, isArticlePage, isMediaLayer } from './route.ts'
 import type { Store } from './settings.ts'
 import { createToc } from './toc.ts'
+import { articleOf, postActions, FOCAL, findRouter, MEDIA_VIEWER, openViewer, VIEWER_MEDIA, viewerPane, PAGE, PAGE_HEADER, POST, postText, relaySource, resolve, tweetRecordId } from './x.ts'
 
 // The detail overlay is one popup size for every post: media or cover on the left, the post and
 // its replies in a side column on the right.
@@ -14,70 +12,43 @@ const POP = { width: 1280, vw: 92, vh: 88, side: 350, radius: 16 }
 const TOP = `${(100 - POP.vh) / 2}vh`
 const WIDTH = `min(${POP.width}px, ${POP.vw}vw)`
 
-// A post with media: X's media viewer already has this layout, as a full-screen layer.
-const VIEWER = '#layers [role="group"]:has(> [role="dialog"][aria-modal="true"])'
-const COLUMN = 'html.xnote-sheet main [data-testid="primaryColumn"]'
+// X's media viewer is a full-window modal with this layout; xnote makes it the popup.
+// :has() cannot hold another :has().
+const VIEWPORT = '[data-slot="xds-modal-viewport"]:has(> * > * > [role="dialog"] [data-theme="dark"] [data-engagement-action])'
 const CSS = `
-html.xnote-overlay ${VIEWER} {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-}
-html.xnote-overlay ${VIEWER}, dialog.xnote-media-preview::backdrop { background: rgb(0 0 0 / 0.55); }
-html.xnote-overlay ${VIEWER} > [role="dialog"], dialog.xnote-media-preview {
+html.xnote-overlay ${VIEWPORT} { pointer-events: auto !important; justify-content: center !important; align-items: center !important; background: rgb(0 0 0 / 0.55); }
+html.xnote-overlay ${VIEWPORT} > * > * > [role="dialog"], dialog.xnote-media-preview {
   flex: none !important;
   width: ${WIDTH} !important;
   height: ${POP.vh}vh !important;
-  border-radius: ${POP.radius}px;
+  border-radius: ${POP.radius}px !important;
   overflow: hidden;
-  background: #000;
+  background: #000 !important;
 }
-${VIEWER} [aria-roledescription="carousel"] > .xnote-post-media-track {
-  overflow-x: auto !important;
-  overflow-y: hidden !important;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-${VIEWER} [aria-roledescription="carousel"] > .xnote-post-media-track > [role="list"] {
-  position: relative !important;
-  display: flex !important;
-  transform: none !important;
-}
-${VIEWER} [aria-roledescription="carousel"] > .xnote-post-media-track > [role="list"] > [role="listitem"] {
-  position: relative !important;
-  flex: none !important;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
+dialog.xnote-media-preview::backdrop { background: rgb(0 0 0 / 0.55); }
 
 /* A post without media has no viewer, so X shows its real post page and xnote lays that out as
    the same popup (the "sheet"). A still copy of the feed lies above the page, with a hole of the
    popup's size. Through the hole show the cover (the text, on the left) and the post page (on
    the right), which scrolls with the window because X's reply list needs that. */
-#xnote-backdrop { position: fixed; inset: 0; overflow: hidden; background: var(--xnote-bg); }
+#xnote-backdrop { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--xnote-bg); }
 #xnote-backdrop * { pointer-events: none !important; }
-/* The z-index puts the dimming above the copy's own positioned parts, such as the navigation. */
 html.xnote-sheet #xnote-backdrop::after { content: ''; position: absolute; inset: 0; z-index: 99; background: rgb(0 0 0 / 0.55); }
-.xnote-snapshot :has(.xnote-grid) { width: 100% !important; max-width: none !important; }
 #xnote-cover {
   position: fixed;
+  z-index: 31;
   left: calc(50vw - ${WIDTH} / 2);
   top: ${TOP};
   width: calc(${WIDTH} - ${POP.side}px);
   height: ${POP.vh}vh;
   display: flex;
   flex-direction: column;
-  /* The cover lies above the hole, so the hole's round corners do not clip it. Its parts have
-     no background of their own, so the radius alone is enough and the button names stay whole. */
   border-radius: ${POP.radius}px 0 0 ${POP.radius}px;
   background: color-mix(in srgb, var(--xnote-bg) 90%, gray);
   color: var(--xnote-fg);
 }
 /* Like X's viewer: "close" at the top left, "hide the side column" at the top right. */
 .xnote-cover-tools { position: absolute; inset: 12px 12px auto; display: flex; justify-content: space-between; pointer-events: none; }
-/* In X's viewer these buttons are black circles on black media, so only the icon shows, and the
-   circle turns a little lighter under the pointer. On the cover that is: no circle, then a grey one. */
 .xnote-cover-tools button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9999px; background: none; color: inherit; cursor: pointer; pointer-events: auto; }
 .xnote-cover-tools button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .xnote-cover-tools svg { width: 20px; height: 20px; fill: currentColor; }
@@ -88,26 +59,13 @@ html.xnote-sheet-wide #xnote-cover { width: ${WIDTH}; border-radius: ${POP.radiu
 /* A long-form article is read on the cover in X's own type, from the top, at a reading width. */
 .xnote-cover-text.xnote-cover-article { display: block; padding: 64px 48px 24px; }
 .xnote-cover-article > * { width: min(640px, 100%); margin: 0 auto !important; font-size: inherit !important; line-height: inherit !important; }
-.xnote-cover-article [role="group"]:has([data-testid="like"], [data-testid="unlike"]) { display: none !important; }
 /* Pinned, the article moves aside for the contents (toc.ts). */
 #xnote-cover:has(.xnote-toc-open:not([hidden])) .xnote-cover-article { padding-left: 280px; }
-/* The article slides aside only when the pin is used, not when an article opens already pinned. */
 #xnote-cover.xnote-toc-moving .xnote-cover-article { transition: padding-left 0.25s ease; }
-/* A video of the cover, in the place of the copy of X's player. */
-.xnote-cover-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 .xnote-cover-actions { flex: none; height: 48px; display: flex; align-items: center; justify-content: center; }
-.xnote-cover-actions > * { width: min(600px, 100% - 32px); margin: 0 !important; border: 0 !important; }
-/* X colours its buttons and shows their names from script when the pointer is over them. The
-   copies have no script, so the same look is plain CSS here. */
+.xnote-cover-actions > * { width: min(600px, 100% - 32px); margin: 0 !important; }
+/* X colours its buttons and shows their names from script; the copies have no script. */
 #xnote-cover [data-tip] { position: relative; overflow: visible !important; }
-/* In the viewer a button keeps its colour and gets a circle of 10% white, on black. The cover
-   has the theme's colours, so the circle is 10% of the text colour: light grey or dark grey. */
-.xnote-cover-actions [data-tip]:hover svg {
-  --ring: color-mix(in srgb, currentColor 10%, transparent);
-  border-radius: 50%;
-  background: var(--ring);
-  box-shadow: 0 0 0 9px var(--ring);
-}
 #xnote-cover [data-tip]::after {
   content: attr(data-tip);
   position: absolute;
@@ -124,22 +82,17 @@ html.xnote-sheet-wide #xnote-cover { width: ${WIDTH}; border-radius: ${POP.radiu
   opacity: 0;
 }
 #xnote-cover [data-tip]:hover::after { opacity: 1; transition: opacity 0.1s 0.4s; }
-html.xnote-sheet [data-testid="sidebarColumn"] { display: none !important; }
-/* X's tip "Go to the next post from here" is placed for its full-window viewer: in the popup it
-   lies over the slide button, out of place, and stays. Its pointer is the one mark it has. */
-html.xnote-overlay #layers [role="tooltip"]:has(path[d="M22 17H2L12 6l10 11z"]) { display: none !important; }
 /* The collapsed post on the right, and its "Show more" in the look of X's own. */
 html.xnote-sheet main .xnote-collapsed { max-height: var(--xnote-collapsed) !important; overflow: hidden !important; }
-#xnote-cover .xnote-show-more { display: none; }
-.xnote-show-more { display: block; margin: 4px 0 0; padding: 0; border: 0; background: none; color: rgb(29, 155, 240); font: inherit; font-size: 15px; cursor: pointer; }
+.xnote-show-more { display: block; align-self: flex-start; margin: 4px 0 0; padding: 0; border: 0; background: none; color: rgb(29, 155, 240); font: inherit; font-size: 15px; text-align: start; cursor: pointer; }
 .xnote-show-more:hover { text-decoration: underline; }
-html.xnote-sheet header[role="banner"] { position: fixed !important; visibility: hidden; }
-html.xnote-sheet main[role="main"] { flex-grow: 1 !important; align-items: stretch !important; }
-html.xnote-sheet main[role="main"] > div,
-html.xnote-sheet main[role="main"] > div > div,
-html.xnote-sheet main[role="main"] > div > div > div { width: 100% !important; max-width: none !important; }
-${COLUMN} {
-  flex: none !important;
+/* The post page: only <main>, the popup's side column, at the right of the hole. */
+html.xnote-sheet ${PAGE} { max-width: none !important; }
+html.xnote-sheet ${PAGE} > div, html.xnote-sheet :has(> main) { display: block !important; }
+html.xnote-sheet ${PAGE} > div > :first-child { position: fixed !important; visibility: hidden; }
+html.xnote-sheet :has(> main) > aside { display: none !important; }
+html.xnote-sheet main {
+  --x-timeline-max-width: ${POP.side}px;
   width: ${POP.side}px !important;
   max-width: ${POP.side}px !important;
   min-height: ${POP.vh}vh;
@@ -147,57 +100,17 @@ ${COLUMN} {
   border: 0 !important;
   background: var(--xnote-bg);
 }
-/* The post page's own title bar sticks to the top of the popup, not of the window. */
-${COLUMN} > div > div:first-child { top: ${TOP} !important; }
+/* The page's title bar sticks to the top of the popup, not of the window. */
+html.xnote-sheet ${PAGE_HEADER} { top: ${TOP} !important; }
 `
 // A click on these keeps what X does with it.
-const INTERACTIVE = 'a, button, input, textarea, video, [role="button"], [role="link"], [data-testid="videoPlayer"]'
+const INTERACTIVE = 'a, button, input, textarea, video, [role="button"]'
+const BUTTONS = 'button, a, [role="button"]'
 // The parts of a post that do something on a click, for clicks on the cover's copy.
-const PARTS = 'a[href], article, [role="link"]'
-
-/** A plain player for X's video `player`, from the files X has listed for it (private props, checked). */
-function playable(player: Element | undefined) {
-  const props = player && fibers(player).map((fiber) => fiber.memoizedProps).find((p) => Array.isArray(p?.source?.variants))
-  const media = props && entityMedia({ type: 'video', media_url_https: props.poster?.url, video_info: { variants: props.source.variants } })
-  if (!media) return null
-  const video = document.createElement('video')
-  video.className = 'xnote-cover-video'
-  video.controls = true
-  video.playsInline = true
-  video.preload = 'none'
-  if (media.poster) video.poster = media.poster
-  video.src = media.url
-  return video
-}
+const PARTS = 'a[href], [role="link"], button'
 const CLOSE_ICON = 'M10.59 12 4.54 5.96l1.42-1.42L12 10.59l6.04-6.05 1.42 1.42L13.41 12l6.05 6.04-1.42 1.42L12 13.41l-6.04 6.05-1.42-1.42L10.59 12z'
 const HIDE_ICON = 'M11.59 12L3.54 3.96l1.42-1.42L14.41 12l-9.45 9.46-1.42-1.42L11.59 12zm7 0l-8.05-8.04 1.42-1.42L21.41 12l-9.45 9.46-1.42-1.42L18.59 12z'
 const SHOW_ICON = 'M12.04 2.54l1.42 1.42L5.41 12l8.05 8.04-1.42 1.42L2.59 12l9.45-9.46zm7 0l1.42 1.42L12.41 12l8.05 8.04-1.42 1.42L9.59 12l9.45-9.46z'
-// The close button of X's focus page of an article. It has no name of its own.
-const FOCUS_EXIT = 'button:has(path[d^="M10.59 12L4.54 5.96"]):not(main *)'
-
-/**
- * The post that an article or a quoted post shows. A quoted post has no link to itself in the
- * DOM, and a video has no link to X's viewer, so both addresses come from X's React props.
- */
-export function postOf(element: object) {
-  for (const fiber of fibers(element)) {
-    const tweet = fiber.memoizedProps?.tweet
-    if (typeof tweet?.permalink !== 'string' || !/^\/\w+\/status\/\d+$/.test(tweet.permalink)) continue
-    const viewer = tweet.extended_entities?.media?.[0]?.expanded_url
-    const valid = typeof viewer === 'string' && viewer.startsWith(`${tweet.permalink}/`) && isMediaLayer(viewer)
-    return { permalink: tweet.permalink as string, viewer: valid ? (viewer as string) : null }
-  }
-  return null
-}
-
-/** X's router. Its `push` opens a path the way a click on a link does. */
-export function routerOf(element: object): { push(path: string): void } | null {
-  for (const fiber of fibers(element)) {
-    const history = fiber.memoizedProps?.history
-    if (typeof history?.push === 'function') return history
-  }
-  return null
-}
 
 /**
  * In the viewer of an edited post, the same photo or video of the newer version that X's link
@@ -228,7 +141,6 @@ type Sheet = {
 }
 
 // Clone the path down to the grid shallowly so offscreen posts are never copied.
-// Explicit grid rows keep each visible card at the same offset in the backdrop.
 export function snapshotOf(source: Element, viewportHeight: number): HTMLElement {
   const grid = source.querySelector('.xnote-grid')
   const branch = new Map<Node, Node>()
@@ -255,14 +167,7 @@ export function snapshotOf(source: Element, viewportHeight: number): HTMLElement
   return copy(source) as HTMLElement
 }
 
-function releaseBackdrop(backdrop: HTMLElement) {
-  backdrop.remove()
-  // A retained descendant otherwise keeps the entire detached feed snapshot alive.
-  backdrop.querySelector('.xnote-grid')?.replaceChildren()
-  backdrop.replaceChildren()
-}
-
-export function installOverlay(store: Store, isReadingPositionReady: (top: number) => boolean, openMedia: (element: Element) => boolean) {
+export function installOverlay(store: Store, isReadingPositionReady: (top: number) => boolean) {
   addStyle(CSS)
   const root = document.documentElement
   let sheet: Sheet | null = null
@@ -280,23 +185,27 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       `M${x} ${y}h${w}${arc} ${r} ${r}v${h}${arc} -${r} ${r}h-${w}${arc} -${r} -${r}v-${h}${arc} ${r} -${r}Z")`
   }
 
-  // X's layer container comes before the page in the document, so the id of a copy in there
-  // would win over the real element's id in every lookup. Copies carry no ids.
+  // Copies carry no ids, and a copy of <main> is a <div>: xnote's and X's lookups must not take it for the page.
   const copyOf = (source: Element, snapshot = false) => {
-    const copy = snapshot ? snapshotOf(source, innerHeight) : source.cloneNode(true) as HTMLElement
+    let copy = snapshot ? snapshotOf(source, innerHeight) : source.cloneNode(true) as HTMLElement
+    if (copy.tagName === 'MAIN') {
+      const div = document.createElement('div')
+      div.className = copy.className
+      div.append(...copy.childNodes)
+      copy = div
+    }
     copy.removeAttribute('id')
     for (const element of copy.querySelectorAll('[id]')) element.removeAttribute('id')
     return copy
   }
 
-  const BUTTONS = 'button, a, [role="button"]'
-  /** Shows the text and the buttons of `post`, an article or a quoted post. */
+  /** Shows the text and the buttons of `post`. */
   const setCover = (post: Element | null | undefined) => {
     if (!sheet || !post) return
     const [words, bar] = sheet.cover.children as unknown as [HTMLElement, HTMLElement]
     // A long-form article is shown whole: cover image, title and body with the posts it embeds.
-    const article = post.querySelector('[data-testid="twitterArticleReadView"]')
-    const text = article ?? post.querySelector('[data-testid="tweetText"]')
+    const article = articleOf(post)
+    const text = article ?? postText(post)
     words.classList.toggle('xnote-cover-article', article !== null)
     // X adds an article's images after its text, so they count as a change too.
     const key = text ? `${text.querySelectorAll('img').length} ${text.textContent}` : ''
@@ -304,19 +213,13 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       words.dataset.key = key
       const top = words.scrollTop
       words.replaceChildren(copyOf(text))
-      // A copy of X's player has no script and a blob address it cannot play: put a plain player in its place.
-      const players = text.querySelectorAll('[data-testid="videoPlayer"]')
-      words.querySelectorAll('[data-testid="videoPlayer"]').forEach((copy, index) => {
-        const video = playable(players[index])
-        if (video) copy.replaceWith(video)
-      })
-      sheet.source = text
       words.scrollTop = top
+      sheet.source = text
       sheet.toc.update(article ? words : null)
       const length = text.textContent?.length ?? 0
       sheet.cover.style.setProperty('--xnote-cover-font', length < 60 ? '40px' : length < 240 ? '28px' : '20px')
     }
-    const actions = post.querySelector('[role="group"]:has([data-testid="like"], [data-testid="unlike"])')
+    const actions = postActions(post)
     // The row changes when the user likes the post or a count moves; then the copy follows.
     if (actions && (actions !== sheet.actions || actions.outerHTML !== sheet.actionsHtml)) {
       sheet.actions = actions
@@ -336,7 +239,7 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
   }
 
   let wide = false // the side column is hidden; kept for the next sheet, as X's viewer does
-  const toolButton = (label: string, path: string, action: () => void) => {
+  const toolButton = (label: string, path: string, run: () => void) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.setAttribute('aria-label', label)
@@ -348,50 +251,37 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
     shape.setAttribute('d', path)
     svg.append(shape)
     button.append(svg)
-    button.addEventListener('click', action)
+    button.addEventListener('click', run)
     return button
   }
 
   const openSheet = (post: Element) => {
-    // Inside X's layer container the copy is above the page and below X's own menus and dialogs.
-    const layers = document.getElementById('layers')
-    const column = document.querySelector('[data-testid="primaryColumn"]')
-    if (!layers || !column) return
+    const page = document.querySelector(PAGE)
+    const main = page?.querySelector('main')
+    const nav = page?.firstElementChild?.firstElementChild
+    if (!main || !nav) return
     const backdrop = document.createElement('div')
     backdrop.id = 'xnote-backdrop'
     backdrop.setAttribute('aria-hidden', 'true')
-    for (const source of [document.querySelector('header[role="banner"]'), column]) {
-      if (!source) continue
+    for (const source of [nav, main]) {
       const rect = source.getBoundingClientRect()
       const copy = copyOf(source, true)
-      // xnote's and X's selectors must not take the copy for the real element.
-      copy.removeAttribute('data-testid')
-      copy.removeAttribute('role')
-      copy.classList.add('xnote-snapshot')
-      copy.style.cssText = `position:absolute;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;max-width:none;`
+      copy.style.cssText = `position:absolute;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;max-width:none;margin:0;`
       backdrop.append(copy)
     }
     const cover = document.createElement('div')
     cover.id = 'xnote-cover'
     const words = document.createElement('div')
     words.className = 'xnote-cover-text'
-    // The copy has no script, and its links leave X for a full page load. A click on it goes to
-    // the same part of the real post instead: a photo opens in the media preview; a link, an
-    // embedded post or a quoted post gets the click, so X opens it as on the right.
+    // The copy has no script, and its links would leave X for a full page load. A click on a link,
+    // an image or an embedded post goes to the same part of the real post, and X handles it.
     words.addEventListener('click', (event) => {
-      if ((event.target as Element).closest('video')) return // the player's own controls
       const copy = words.firstElementChild
-      const tile = (event.target as Element).closest('[data-testid="tweetPhoto"]')
       const part = (event.target as Element).closest(PARTS)
-      if (!copy || (!tile && (!part || part === copy))) return
+      if (!copy || !part || !copy.contains(part)) return
       event.preventDefault()
-      if (!sheet?.source?.isConnected) return
-      const same = (selector: string, element: Element) =>
-        sheet!.source!.querySelectorAll<HTMLElement>(selector)[[...copy.querySelectorAll(selector)].indexOf(element)]
-      if (tile) {
-        const real = same('[data-testid="tweetPhoto"]', tile)
-        if (real) openMedia(real)
-      } else same(PARTS, part!)?.click()
+      const real = sheet?.source?.isConnected ? sheet.source.querySelectorAll<HTMLElement>(PARTS)[[...copy.querySelectorAll(PARTS)].indexOf(part)] : null
+      real?.click()
     })
     const bar = document.createElement('div')
     bar.className = 'xnote-cover-actions'
@@ -419,14 +309,15 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       setTimeout(() => cover.classList.remove('xnote-toc-moving'), 300)
     })
     cover.append(toc.element)
-    if (sheet) releaseBackdrop(sheet.backdrop) // a sheet that was still closing
-    // The right side shows as many lines of the post as its card did; an article, a few.
-    const cardText = post.querySelector<HTMLElement>('[data-testid="tweetText"]')
+    if (sheet) sheet.backdrop.remove() // a sheet that was still closing
+    // The right side shows as many lines of the post as its card did.
+    const cardText = articleOf(post) ? null : postText(post)
     const lineHeight = cardText ? parseFloat(getComputedStyle(cardText).lineHeight) : NaN
     const lines = cardText && lineHeight > 0 ? Math.max(1, Math.round(cardText.offsetHeight / lineHeight)) : 3
     sheet = { backdrop, cover, from: location.pathname, top: scrollY, opened: Date.now(), shown: false, trail: [], lines, toc }
     setCover(post)
-    layers.prepend(backdrop, cover)
+    // At the end of <body>: X's menus and dialogs come later and sit above; lookups find the real page first.
+    document.body.append(backdrop, cover)
     const theme = getComputedStyle(document.body)
     root.style.setProperty('--xnote-bg', theme.backgroundColor)
     root.style.setProperty('--xnote-fg', theme.color)
@@ -440,12 +331,12 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
     root.classList.remove('xnote-sheet')
     closing.cover.remove()
     const drop = () => {
-      releaseBackdrop(closing.backdrop)
+      closing.backdrop.remove()
       if (sheet === closing) sheet = null
     }
     if (location.pathname !== closing.from) return drop()
-    // Back on the feed: X builds it again and xnote restores the scroll position. The copy shows
-    // the same picture, so it covers the page until that is done and nothing flashes.
+    // Back on the feed: X builds it again and restores the scroll position. The copy shows the
+    // same picture, so it covers the page until that is done and nothing flashes.
     closing.backdrop.style.clipPath = ''
     const deadline = performance.now() + 1500
     const reveal = () => {
@@ -459,11 +350,9 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
   // On the right, the post shows as much as its card did, then "Show more". All of it is loaded;
   // the rest is only out of sight until the click.
   const collapse = (post: Element, current: Sheet) => {
-    const body =
-      post.querySelector<HTMLElement>('[data-testid="twitterArticleRichTextView"]') ??
-      post.querySelector<HTMLElement>('[data-testid="tweetText"]')
-    const on = store.get().sheetCollapse && !current.page?.expanded && body !== null
-    // Only on the page: the cover's copy of an article carries the marks along.
+    const body = post.querySelector<HTMLElement>('[data-article-part="body"]') ?? postText(post)
+    // Only the post the card showed: the line count is the card's.
+    const on = store.get().sheetCollapse && current.trail.length === 1 && !current.page?.expanded && body !== null
     for (const old of document.querySelectorAll('main .xnote-collapsed')) if (old !== body || !on) old.classList.remove('xnote-collapsed')
     let more = document.querySelector('main .xnote-show-more')
     if (!on) return void more?.remove()
@@ -501,14 +390,12 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
         if (sheet.trail.at(-2) === path) sheet.trail.pop()
         else sheet.trail.push(path)
       }
-      // X marks the post that the page is about with tabindex="-1". It changes when the user
-      // opens a reply inside the sheet.
-      const post = document.querySelector('main article[tabindex="-1"]')
+      const post = document.querySelector(FOCAL)
       setCover(post)
+      if (post) collapse(post, sheet)
       // On a new page X scrolls the post to just below the title bar, as if the bar were at the
       // top of the window. Here the bar is lower and would cover the post's first lines.
-      const bar = document.querySelector(`${COLUMN} > div > div:first-child`)
-      if (post) collapse(post, sheet)
+      const bar = document.querySelector(PAGE_HEADER)
       if (post && bar && Date.now() - sheet.page.since < 1000) {
         const covered = bar.getBoundingClientRect().bottom - post.getBoundingClientRect().top
         if (covered > 0 && covered < innerHeight / 4) scrollBy(0, -covered)
@@ -519,57 +406,34 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
     closeSheet(sheet)
   }
 
-  let swipe: ReturnType<typeof installGallerySwipe> | undefined
+  // The post that a media route shows, and its media.
+  const viewerPost = () => location.pathname.match(/\/status\/(\d+)\/(?:photo|video)\/(\d+)/)
   let viewerToolbox: { host: HTMLElement; box: ReturnType<typeof createMediaToolbox> } | undefined
   const sync = () => {
     const { enabled, detailOverlay } = store.get()
-    const on = enabled && detailOverlay && isMediaLayer(location.pathname)
-    const changed = on !== root.classList.contains('xnote-overlay')
-    root.classList.toggle('xnote-overlay', on)
-    const carousel = enabled && isMediaLayer(location.pathname)
-      ? document.querySelector<HTMLElement>(`${VIEWER} [aria-roledescription="carousel"]`)
-      : null
-    const list = carousel?.querySelector<HTMLElement>('[role="list"]') ?? null
-    if (carousel && list) {
-      if (!swipe || swipe.list !== list) {
-        swipe?.stop()
-        swipe = installGallerySwipe(list, carousel)
-      }
-      swipe.sync()
-    } else if (swipe) {
-      swipe.stop()
-      swipe = undefined
-    }
-    // The toolbox sits on the media pane: the carousel of several media, or the pane of one.
-    const pane = enabled && isMediaLayer(location.pathname)
-      ? carousel ?? document.querySelector(`${VIEWER} [data-testid="swipe-to-dismiss"]`)?.parentElement ?? null
-      : null
+    root.classList.toggle('xnote-overlay', enabled && detailOverlay)
+    // The toolbox sits on the media pane.
+    const viewer = enabled && isMediaLayer(location.pathname) ? document.querySelector(MEDIA_VIEWER) : null
+    const pane = viewer ? viewerPane(viewer) : null
     if (pane && viewerToolbox?.host !== pane) {
       viewerToolbox?.box.element.remove()
-      const readViewerData = () => {
-        const article = pane.closest('[role="dialog"]')?.querySelector('article')
-        return (article && mediaFromNode(article)) || mediaFromNode(pane) || { items: [], ctx: contextFromPermalink(location.pathname) }
+      const data = () => {
+        const match = viewerPost()
+        return (match && mediaOfPost(match[1]!)) || { items: [], ctx: { authorID: 'x', tweetID: match?.[1] ?? 'post' } }
       }
-      const currentIndex = () => {
-        const m = location.pathname.match(/\/(?:photo|video)\/(\d+)/)
-        return m ? Math.max(0, Number(m[1]) - 1) : 0
-      }
+      const index = () => Math.max(0, Number(viewerPost()?.[2] ?? 1) - 1)
       const box = createMediaToolbox({
         store,
         surface: pane,
-        getTarget: () => {
-          const slides = [...pane.querySelectorAll<HTMLElement>('[role="listitem"]')]
-          const media = (slides[currentIndex()] ?? slides[0] ?? pane).querySelector<HTMLElement>('img, video')
-          // X paints a photo as the background of the img's parent; the img itself is see-through.
-          return media instanceof HTMLImageElement ? media.parentElement : media
-        },
+        // The slide on show is the one X does not mark hidden.
+        getTarget: () => pane.querySelector<HTMLElement>(VIEWER_MEDIA),
         getCurrent: () => {
-          const { items } = readViewerData()
-          const idx = Math.min(currentIndex(), Math.max(0, items.length - 1))
-          return items[idx] ? { item: items[idx], index: idx } : undefined
+          const { items } = data()
+          const i = Math.min(index(), Math.max(0, items.length - 1))
+          return items[i] ? { item: items[i], index: i } : undefined
         },
-        getAll: () => readViewerData().items,
-        getContext: () => readViewerData().ctx,
+        getAll: () => data().items,
+        getContext: () => data().ctx,
       })
       pane.append(box.element)
       viewerToolbox = { host: pane, box }
@@ -578,8 +442,6 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       viewerToolbox = undefined
     }
     viewerToolbox?.box.sync() // the slide on show may have changed
-    // X sizes the media from the viewer's size and only measures again on a window resize.
-    if (changed) dispatchEvent(new Event('resize'))
     syncSheet()
   }
   onPageChange(sync)
@@ -606,68 +468,60 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       const target = event.target
       if (forwarding || !enabled || !detailOverlay || !(target instanceof Element)) return
 
+      // A click beside the viewer closes it: X does that itself. Beside the sheet, xnote does.
+      if (target.id === 'xnote-backdrop') return closeAll()
+
       // X's link to the newer version of an edited post opens its page: the newer version has the
       // media too, so it opens in the viewer, at the same photo.
-      const link = target.closest<HTMLAnchorElement>(`html.xnote-overlay ${VIEWER} a[href*="/status/"]`)
-      if (link) {
-        const tweet = fibers(link.closest('article') ?? link).find((fiber) => fiber.memoizedProps?.tweet)?.memoizedProps.tweet
-        const path = newerViewer(location.pathname, link.getAttribute('href') ?? '', tweet?.edit_control?.edit_tweet_ids)
-        const router = path ? routerOf(link) : null
+      const link = target.closest<HTMLAnchorElement>(`${MEDIA_VIEWER} a[href*="/status/"]`)
+      const shown = link && viewerPost()
+      if (link && shown) {
+        const source = relaySource()
+        const edits = source && resolve(source, tweetRecordId(shown[1]!), 2)?.edit_control?.edit_tweet_ids
+        const path = newerViewer(location.pathname, link.getAttribute('href') ?? '', edits)
+        const router = path ? findRouter() : null
         if (path && router) {
           event.preventDefault()
           event.stopPropagation()
-          return router.push(path)
+          return void openViewer(router, path)
         }
       }
 
-      // X's close button of the focus page opens the post's page as a new page. Opened from the
-      // popup, the way back is one step back, to the popup.
-      if (sheet?.shown && !sheet.closing && isArticlePage(location.pathname) && target.closest(FOCUS_EXIT)) {
+      // In the masonry feed, a click on a card opens the overlay instead of the post's page.
+      // Inside the sheet the same holds for a post with media: it opens in the viewer.
+      const inSheet = root.classList.contains('xnote-sheet')
+      const post = target.closest(POST)
+      if (!post || !post.closest(inSheet ? 'main' : 'main ul.xnote-grid')) return
+      if (event.metaKey || event.ctrlKey || event.shiftKey || getSelection()?.toString()) return
+      // A link to the post itself, such as an article's preview or the time, is the post.
+      const interactive = target.closest(INTERACTIVE)
+      if (interactive && interactive.getAttribute('href') !== post.getAttribute('data-href')) return
+
+      // The media of the post itself, not of a post it quotes.
+      const own = (element: Element | null) => element && element.closest(POST) === post ? element : null
+      const photo = [...post.querySelectorAll<HTMLAnchorElement>('a[href*="/photo/"]')].find(own)
+      if (photo) {
         event.preventDefault()
         event.stopPropagation()
-        return history.back()
+        return forward(photo)
       }
-
-      // A click outside the popup closes it.
-      if (target.matches(`html.xnote-overlay ${VIEWER}`)) return history.back()
-      if (target.id === 'xnote-backdrop') return closeAll()
-
-      // In the masonry feed, a click on a card opens the overlay instead of the post's page.
-      // Inside the sheet the same holds for a post with media, such as a quoted photo post:
-      // it opens in the viewer. A post without media opens in the sheet, which X does itself.
-      const inSheet = root.classList.contains('xnote-sheet')
-      const article = target.closest(inSheet ? 'main article' : '.xnote-grid article')
-      if (!article) return
-      if (event.metaKey || event.ctrlKey || event.shiftKey || getSelection()?.toString()) return
-      const interactive = target.closest<HTMLElement>(INTERACTIVE)
-      const quote = interactive?.matches('div[role="link"]:has([data-testid="User-Name"])') ? interactive : null
-      if (interactive && !quote) return
-
-      const subject = quote ?? article
-      // A photo of the post itself is a link to the viewer. The media of a quoted post is not.
-      const photo = quote
-        ? undefined
-        : [...article.querySelectorAll<HTMLAnchorElement>('a[href*="/status/"]')].find(
-            (link) => isMediaLayer(new URL(link.href).pathname) && !link.closest('div[role="link"]'),
-          )
-      const viewer = photo ? null : postOf(subject)?.viewer
-      const router = viewer ? routerOf(subject) : null
-      // A click on this makes X open the post's page.
-      const page = quote ?? article.querySelector<HTMLElement>('a[href*="/status/"]:has(time)')
-      if (!photo && !router && (inSheet || !page)) return
-      event.preventDefault()
-      event.stopPropagation()
-      if (photo) return forward(photo)
-      if (router && viewer) return router.push(viewer)
-      openSheet(subject)
-      forward(page!)
+      const id = post.getAttribute('data-href')!.match(/^\/[^/]+\/status\/\d+/)?.[0]
+      const video = [...post.querySelectorAll('video')].find(own)
+      const router = video && id ? findRouter() : null
+      if (router) {
+        event.preventDefault()
+        event.stopPropagation()
+        return void openViewer(router, `${id}/video/1`)
+      }
+      // A text post: X opens its page, which the sheet lays out.
+      if (!inSheet) openSheet(post)
     },
     true,
   )
 
   addEventListener('keydown', (event) => {
     // Escape first closes X's own dialog or menu, when one is open.
-    const open = root.classList.contains('xnote-sheet') && !document.querySelector('#layers :is([aria-modal="true"], [role="menu"])')
+    const open = root.classList.contains('xnote-sheet') && !document.querySelector('[role="dialog"], [role="menu"]')
     if (event.key === 'Escape' && open) closeAll()
   })
 }

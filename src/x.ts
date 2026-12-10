@@ -13,9 +13,37 @@ export const icon = (name: string) => `svg[data-icon="${name}"]`
 
 // Posts
 export const POST = '[role="link"][data-href*="/status/"]'
+/** The post that a post page is about. */
+export const FOCAL = 'main [tabindex="-1"][data-navigation-stop] > article'
+// The page's title bar, which sticks to the top.
+export const PAGE_HEADER = 'main [data-top-chrome]'
+/** X's centred page box: the navigation column, then a grid of <main> and the sidebar. */
+export const PAGE = 'body > div:has(> div > div > main)'
 export type Action = 'reply' | 'retweet' | 'like' | 'bookmark' | 'share' | 'media'
 export const action = (name: Action) => `[data-engagement-action="${name}"]`
 export const VIEWS = 'a[href$="/analytics"]'
+export const ACTIONS = '[role="group"]:has([data-engagement-action="like"])'
+
+/** A long-form article in a post: cover, title, byline and body, in their parent. */
+export function articleOf(post: Element) {
+  return post.querySelector('[data-article-part="body"]')?.parentElement ?? null
+}
+
+// Inside `post` and not inside a post that it quotes or that its article embeds.
+const ownPart = (post: Element, part: Element) => {
+  const owner = part.closest(POST)
+  return (owner === post || !owner || !post.contains(owner)) && !(part.closest('[data-article-part]') && !post.matches('[data-article-part] *'))
+}
+
+/** The text of a post, not of a post it quotes. The name is a `dir="auto"` too, inside the link to the profile. */
+export function postText(post: Element) {
+  return [...post.querySelectorAll<HTMLElement>('div[dir="auto"]')].find((text) => !text.closest('a') && ownPart(post, text)) ?? null
+}
+
+/** The row of buttons of a post itself. */
+export function postActions(post: Element) {
+  return [...post.querySelectorAll(ACTIONS)].find((row) => ownPart(post, row)) ?? null
+}
 
 // Menus
 export const MENU_TRIGGER = '[data-slot="xds-menu-trigger"][aria-haspopup="menu"]'
@@ -25,7 +53,29 @@ export const MENU_ITEM = '[role="menuitem"][data-slot="xds-menu-item"]'
 // The timeline
 export const TIMELINE_ITEM = 'main ul > li[data-index]'
 export const TIMELINE = 'main ul:has(> li[data-index])'
-export const MEDIA_VIEWER = '[role="dialog"][data-slot="xds-modal-surface"]'
+/** X's media viewer: the modal with the post's buttons in a bar of the dark theme, under the media. */
+export const MEDIA_VIEWER = '[role="dialog"][data-slot="xds-modal-surface"]:has([data-theme="dark"] [data-engagement-action])'
+/** The media pane of the viewer: around the slides, with a status line for screen readers in both. */
+export function viewerPane(viewer: Element) {
+  return viewer.querySelector('span[aria-live="polite"]')?.parentElement?.parentElement as HTMLElement | null ?? null
+}
+/** The photo or video on show: the slide that X does not hide. */
+export const VIEWER_MEDIA = ':scope > * > * > [tabindex="-1"]:not([aria-hidden="true"]) :is(img, video)'
+
+/** X's router (TanStack Router), from the props of a component near the root (private, checked). */
+export type Router = { navigate(options: { to: string; search?: (prev: object) => object; mask?: { to: string }; resetScroll?: boolean }): Promise<void>; history: { push(path: string): void } }
+export function findRouter(root: Node = document): Router | null {
+  const key = Object.keys(root).find((name) => name.startsWith('__reactContainer$'))
+  const queue = key ? [(root as any)[key]] : []
+  for (let i = 0; i < queue.length && i < 200; i++) {
+    const fiber = queue[i]
+    const router = fiber.memoizedProps?.router
+    if (typeof router?.navigate === 'function' && typeof router.history?.push === 'function') return router as Router
+    if (fiber.child) queue.push(fiber.child)
+    if (fiber.sibling) queue.push(fiber.sibling)
+  }
+  return null
+}
 
 /** The TanStack Virtual instance behind a timeline (private, checked). */
 export type Virtualizer = {
@@ -33,6 +83,21 @@ export type Virtualizer = {
   setOptions(options: Virtualizer['options']): void
   measurementsCache: ({ lane: number } | undefined)[]
   notify?(sync: boolean): void
+}
+
+/**
+ * Passes the options of every Virtualizer made from now on through `transform`, from its
+ * constructor on, before it lays anything out. The class assigns `this.options`, so an accessor
+ * on its prototype sees that; instances made before keep their own property.
+ */
+export function interceptOptions(v: Virtualizer, transform: (options: Virtualizer['options']) => Virtualizer['options']) {
+  const proto = Object.getPrototypeOf(v)
+  if (!proto || Object.getOwnPropertyDescriptor(proto, 'options')) return
+  Object.defineProperty(proto, 'options', {
+    configurable: true,
+    get() { return this.xnoteOptions },
+    set(options) { this.xnoteOptions = transform(options) },
+  })
 }
 
 /** The Virtualizer of the list an item is in: the state of a hook a few components up. */
@@ -51,8 +116,8 @@ export function findVirtualizer(item: Element): Virtualizer | null {
 export type Source = { get(id: string): Record<string, unknown> | null | undefined }
 
 /** The store's records, from the Relay environment that X hands down from its root (private, checked). */
-export function relaySource(root: Element | null = document.getElementById('root') ?? document.body.firstElementChild): Source | null {
-  const key = root && Object.keys(root).find((name) => name.startsWith('__reactContainer$'))
+export function relaySource(root: Node = document): Source | null {
+  const key = Object.keys(root).find((name) => name.startsWith('__reactContainer$'))
   let fiber = key ? (root as any)[key] : null
   for (let i = 0; fiber && i < 50; i++, fiber = fiber.child) {
     const store = fiber.memoizedProps?.environment?.getStore?.()
@@ -79,7 +144,7 @@ export function resolve(source: Source, id: string, depth = 8): any {
 /** Relay's id of a post: base64 of "Tweet:<rest_id>". */
 export const tweetRecordId = (restId: string) => btoa(`Tweet:${restId}`)
 
-export type Post = { id: string; screenName: string; name: string; text: string; media: any[]; quoted: string | null }
+export type Post = { id: string; screenName: string; name: string; text: string; media: any[]; quoted: string | null; createdAt?: Date }
 
 /** A post as xnote needs it, or null when the store does not have it. */
 export function readPost(source: Source, restId: string): Post | null {
@@ -94,6 +159,7 @@ export function readPost(source: Source, restId: string): Post | null {
     text: tweet.note_tweet?.note_tweet_results?.result?.text ?? tweet.details?.full_text ?? '',
     media: media.filter(Boolean), // ApiMediaEntity, the old API's shape: entityMedia reads it
     quoted: tweet.quoted_tweet_results?.rest_id ?? null,
+    createdAt: typeof tweet.details?.created_at_ms === 'number' ? new Date(tweet.details.created_at_ms) : undefined,
   }
 }
 
@@ -105,4 +171,14 @@ export function postId(element: Element) {
 /** The timeline entry behind a list item: X's `item` prop, one fiber up. */
 export function timelineEntry(li: Element): { entry_id?: string; content?: { __typename?: string } } | null {
   return fibers(li).map((fiber) => fiber.memoizedProps?.item).find((item) => typeof item?.entry_id === 'string') ?? null
+}
+
+/**
+ * Opens X's media viewer above the current page, as X's own links do: the page stays, with the
+ * viewer in its "@modal" search field, and the address bar shows the viewer's path (a route mask).
+ */
+export function openViewer(router: Router, path: string) {
+  // Inside a viewer the address bar shows the mask; the page below is in the history state.
+  const below = (history.state as { __tempLocation?: { pathname?: string } } | null)?.__tempLocation?.pathname ?? location.pathname
+  return router.navigate({ to: below, search: (prev) => ({ ...prev, '@modal': path }), mask: { to: path }, resetScroll: false })
 }

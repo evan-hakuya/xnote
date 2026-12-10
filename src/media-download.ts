@@ -1,7 +1,7 @@
 import { t } from './i18n.ts'
 import { entityMedia } from './media-preview.ts'
 import { addStyle, onPageChange } from './page.ts'
-import { fibers } from './react.ts'
+import { POST, postId, readPost, relaySource } from './x.ts'
 import type { Store } from './settings.ts'
 
 declare const GM_xmlhttpRequest: ((details: {
@@ -214,17 +214,23 @@ export function contextFromPermalink(permalink?: string, createdAt?: string): Do
   return { authorID, tweetID, date }
 }
 
+/** The media of a post, from X's Relay store. */
+export function mediaOfPost(restId: string): { items: DownloadItem[]; ctx: DownloadContext } | undefined {
+  const source = relaySource()
+  const post = source && readPost(source, restId)
+  const items = (post?.media ?? [])
+    .map(entityMedia)
+    .filter((m): m is NonNullable<typeof m> => !!m)
+    .map((m) => ({ kind: m.kind, url: m.kind === 'photo' ? origPhotoUrl(m.url) : m.url }))
+  if (post && items.length) return { items, ctx: { authorID: post.screenName, tweetID: post.id, date: post.createdAt } }
+}
+
 export function mediaFromNode(node: Element): { items: DownloadItem[]; ctx: DownloadContext } | undefined {
-  const tweet = fibers(node).map(f => f.memoizedProps?.tweet).find(t => t?.permalink)
-  const entities = Array.isArray(tweet?.extended_entities?.media) ? (tweet.extended_entities.media as Entity[]) : undefined
-  if (entities?.length) {
-    const items = entities
-      .map(entityMedia)
-      .filter((m): m is NonNullable<typeof m> => !!m)
-      .map(m => ({ kind: m.kind, url: m.kind === 'photo' ? origPhotoUrl(m.url) : m.url }))
-    if (items.length) return { items, ctx: contextFromPermalink(tweet.permalink, tweet.created_at) }
-  }
-  const href = node.closest('article')?.querySelector<HTMLAnchorElement>('a[href*="/status/"]')?.getAttribute('href') ?? undefined
+  const id = postId(node)
+  const found = id ? mediaOfPost(id) : undefined
+  if (found) return found
+  // Without the store, the photos on the page.
+  const href = node.closest(POST)?.getAttribute('data-href') ?? undefined
   const imgs = [...node.querySelectorAll<HTMLImageElement>('img[src*="pbs.twimg.com/media/"]')]
   const items: DownloadItem[] = []
   for (const img of imgs) {

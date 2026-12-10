@@ -1,7 +1,7 @@
 import { addStyle, onPageChange, queuePageCheck } from './page.ts'
 import { feedKind, type FeedKind } from './route.ts'
 import type { Settings, Store } from './settings.ts'
-import { findVirtualizer, TIMELINE, type Virtualizer } from './x.ts'
+import { findVirtualizer, interceptOptions, TIMELINE, type Virtualizer } from './x.ts'
 
 const switchFor = {
   home: 'masonryHome',
@@ -26,6 +26,17 @@ ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radiu
 `
 
 type Lanes = { lanes: number; gap: number } | null
+
+/**
+ * X makes a new virtualizer when the user comes back to a feed, with one lane and the sizes it
+ * kept, which hold lanes. Turning the lanes on after that throws the sizes away and the page
+ * drifts, so a list that comes back with lanes gets them from the start.
+ */
+export function restoredLanes(options: Virtualizer['options'], want: Lanes) {
+  const cache = options.initialMeasurementsCache
+  if (!want || options.lanes !== 1 || !Array.isArray(cache) || !cache.some((size) => size?.lane > 0)) return options
+  return { ...options, ...want }
+}
 
 /** How many cards of at least `minWidth` px fit side by side in `width` px. */
 export function columnsFor(width: number, minWidth: number, gap: number) {
@@ -60,6 +71,7 @@ export function installMasonry(store: Store) {
   let active: { ul: HTMLElement; set: (next: Lanes) => void; v: Virtualizer; lanes: number; gap: number } | null = null
   const setters = new WeakMap<Virtualizer, ReturnType<typeof keepLanes>>()
   let queued = false
+  let last: Lanes = null // the lanes of the last feed, for the next list X makes
 
   // The lane of each item, from the virtualizer's measurements.
   const placeItems = () => {
@@ -83,7 +95,8 @@ export function installMasonry(store: Store) {
     active.ul.style.setProperty('--xnote-lanes', String(lanes))
     if (lanes === active.lanes && cardGap === active.gap) return
     Object.assign(active, { lanes, gap: cardGap })
-    active.set({ lanes, gap: cardGap })
+    last = { lanes, gap: cardGap }
+    active.set(last)
     queuePlace()
   }
   const resizes = new ResizeObserver(fit)
@@ -96,6 +109,12 @@ export function installMasonry(store: Store) {
     active.ul.classList.remove('xnote-grid')
     for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) li.style.removeProperty('--xnote-lane')
     active = null
+  }
+
+  const masonryHere = () => {
+    const kind = feedKind(location.pathname)
+    const values = store.get()
+    return values.enabled && kind !== null && kind !== 'keep' && values[switchFor[kind]]
   }
 
   const sync = () => {
@@ -117,6 +136,7 @@ export function installMasonry(store: Store) {
     root.classList.toggle('xnote-masonry', wanted && !broken)
     root.classList.toggle('xnote-profile', wanted && !broken && kind === 'profile')
     if (!ul || !v) return
+    interceptOptions(v, (options) => (masonryHere() ? restoredLanes(options, last) : options))
     if (!setters.has(v)) setters.set(v, keepLanes(v, queuePlace))
     active = { ul, v, set: setters.get(v)!, lanes: 0, gap: -1 }
     ul.classList.add('xnote-grid')

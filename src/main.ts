@@ -24,7 +24,7 @@ store.subscribe((values) => document.documentElement.classList.toggle('xnote-on'
 
 const masonry = installMasonry(store)
 const preview = installMediaPreview(store)
-installOverlay(store, masonry.isReadingPositionReady, preview.open)
+installOverlay(store, masonry.isReadingPositionReady)
 installHoverPlay(store, preview)
 installTweaks(store)
 installFilters(store)

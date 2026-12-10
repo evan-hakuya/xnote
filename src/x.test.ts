@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { entityMedia } from './media-preview.ts'
-import { findVirtualizer, readPost, resolve, type Source, tweetRecordId } from './x.ts'
+import { findRouter, findVirtualizer, readPost, resolve, type Source, tweetRecordId } from './x.ts'
 import fixture from './x-web.fixture.json' with { type: 'json' }
 
 const records = fixture.records as Record<string, Record<string, unknown>>
@@ -43,4 +43,12 @@ test('finds the virtualizer in the hooks of a component above a timeline item', 
   const item = { '__reactFiber$x': { memoizedState: null, return: { memoizedState: null, return: list } } }
   assert.equal(findVirtualizer(item as unknown as Element), virtualizer)
   assert.equal(findVirtualizer({} as Element), null)
+})
+
+test('finds the router near the root only when it can navigate', () => {
+  const router = { navigate() {}, history: { push() {} } }
+  const tree = { child: { memoizedProps: {}, sibling: { memoizedProps: { router }, child: null }, child: null } }
+  assert.equal(findRouter({ '__reactContainer$x': tree } as unknown as Node), router)
+  const broken = { child: { memoizedProps: { router: { navigate() {} } } } }
+  assert.equal(findRouter({ '__reactContainer$x': broken } as unknown as Node), null)
 })

@@ -44,6 +44,10 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 | 用途 | 标记 |
 |---|---|
 | 帖子 | `[role=link][data-href="/<用户名>/status/<ID>"]`；引用帖是嵌套的同样结构 |
+| 帖子正文 | 帖子里不在链接中的 `div[dir=auto]`（用户名也是 `dir=auto`，但在指向主页的 `a` 里） |
+| 帖子页的主帖 | `main [tabindex="-1"][data-navigation-stop] > article`；页头 `main [data-top-chrome]`（sticky） |
+| 文章 | `[data-article-part="cover|title|byline|body"]`，在同一个父元素里；时间线的文章卡片是指向帖子本身的整块 `a` |
+| 文章专注页 | `/<用户名>/article/<ID>`，左上角关闭就是后退 |
 | 互动按钮 | `[data-engagement-action="reply|retweet|like|bookmark|share|media"]`；浏览量是 `a[href$="/analytics"]` |
 | ··· 菜单 | 触发器 `[data-slot="xds-menu-trigger"][aria-haspopup=menu]`；菜单 `[role=menu][data-slot="xds-menu-content"]`，`aria-labelledby` 指向触发器；菜单项 `[role=menuitem][data-slot="xds-menu-item"]`，图标 `svg[data-icon]` |
 | Grok「解释这个帖子」 | 帖子里的 `svg[data-icon="icon-logo-grok"]` 按钮 |
@@ -62,8 +66,14 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 
 | 页面 | 结构 |
 |---|---|
-| 图片 / 视频查看器 `/status/<ID>/photo/<n>` | `[role=dialog][data-slot="xds-modal-surface"][aria-label="媒体浏览器"]`，左媒体右帖子，按钮 `关闭`、`隐藏帖子` |
+| 图片 / 视频查看器 `/status/<ID>/photo/<n>` | `[role=dialog][data-slot="xds-modal-surface"]`，外层 `[data-slot="xds-modal-viewport"]`；识别靠底部强制深色的互动栏 `[data-theme=dark] [data-engagement-action]`。媒体区是读屏用的 `span[aria-live=polite]` 的祖父；多图时幻灯片是 `[role=list] > [role=listitem]`，单张没有这层，当前一张不带 `aria-hidden`。媒体用容器查询定尺寸，改弹层大小会自动跟随；触控板横滑原生支持。点弹层外面由 X 自己关闭（Base UI） |
 | 文字帖 | 跳到整页 `/<用户名>/status/<ID>`，没有浮层，和旧版一样 |
+
+## 路由
+
+X 用 TanStack Router。实例在 React 根附近某个组件的 `props.router`（`navigate`、`history.push`）。查看器是路由遮罩：真实地址是 `当前页?@modal=/…/photo/1`，地址栏显示 `/…/photo/1`，原地址在 `history.state.__tempLocation`。打开查看器要 `navigate({to: 当前页, search: {'@modal': 路径}, mask: {to: 路径}, resetScroll: false})`，否则底下变成帖子页或滚回顶部。
+
+回到时间线时 X 新建虚拟列表。`Virtualizer` 的构造函数用赋值写 `this.options`，所以原型上的访问器能在创建当下改选项（`interceptOptions`）。
 
 ## 功能开关
 
