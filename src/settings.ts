@@ -25,6 +25,7 @@ export const defaults = {
   hidePremiumNav: false,
   hideConnectNav: false,
   hideCreatorStudioNav: false,
+  hideArticlesNav: false,
   hideBusinessNav: false,
   hideAdsNav: false,
   hideJobsNav: false,

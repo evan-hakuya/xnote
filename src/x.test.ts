@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { entityMedia } from './media-preview.ts'
+import { readPost, resolve, type Source, tweetRecordId } from './x.ts'
+import fixture from './x-web.fixture.json' with { type: 'json' }
+
+const records = fixture.records as Record<string, Record<string, unknown>>
+const source: Source = { get: (id) => records[id] }
+const restId = (key: keyof typeof fixture.tweets) => records[fixture.tweets[key]].rest_id as string
+
+test('finds a post by its rest_id', () => {
+  for (const key of ['quote', 'text', 'photos'] as const) assert.equal(tweetRecordId(restId(key)), fixture.tweets[key])
+})
+
+test('reads author, text and photos', () => {
+  const post = readPost(source, restId('photos'))!
+  assert.equal(post.id, restId('photos'))
+  assert.match(post.screenName, /^\w+$/)
+  assert.equal(post.text, 'full_text of the post')
+  assert.equal(post.media.length, 2)
+  assert.deepEqual(post.media.map((m) => entityMedia(m)?.kind), ['photo', 'photo'])
+})
+
+test('reads a long post and its quoted video', () => {
+  const post = readPost(source, restId('quote'))!
+  assert.equal(post.text, 'text of the post')
+  assert.equal(post.quoted, restId('text'))
+  const video = entityMedia(readPost(source, post.quoted!)!.media[0])!
+  assert.equal(video.kind, 'video')
+  assert.match(video.url, /^https:\/\/video\.twimg\.com\/.+\.mp4/)
+})
+
+test('returns null for a post it does not have, and skips resolver records', () => {
+  assert.equal(readPost(source, '1'), null)
+  const big = { get: (id: string) => (id === 'a' ? { '$r:x': { huge: true }, __RELAY_RESOLVER__: {}, b: { __ref: 'a' } } : null) }
+  assert.deepEqual(Object.keys(resolve(big, 'a', 1)), ['b'])
+})

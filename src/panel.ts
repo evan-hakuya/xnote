@@ -1,7 +1,8 @@
 import { t, type MessageKey } from './i18n.ts'
-import { addStyle, onPageChange } from './page.ts'
+import { onPageChange } from './page.ts'
 import type { ResumeSwitch } from './resume.ts'
 import { defaults, type Settings, type Store } from './settings.ts'
+import { MORE } from './x.ts'
 
 type Cache = { count(toggle: ResumeSwitch): number; clear(toggle: ResumeSwitch): void }
 // Given by the userscript manager when the script header grants it.
@@ -11,7 +12,6 @@ const RESUME: ResumeSwitch[] = ['resumeForYou', 'resumeFollowing', 'resumeLists'
 const refreshers: (() => void)[] = []
 
 const ENTRY_ID = 'xnote-entry'
-const MORE_BUTTON = 'header[role="banner"] nav [data-testid="AppTabBar_More_Menu"]'
 const ICON =
   'M3 6h9v2H3V6zm13 0h5v2h-5V6zM3 16h3v2H3v-2zm7 0h11v2H10v-2zM12 4h2v6h-2V4zM6 14h2v6H6v-6z'
 const CLOSE_ICON = 'M10.59 12 4.54 5.96l1.42-1.42L12 10.59l6.04-6.05 1.42 1.42L13.41 12l6.05 6.04-1.42 1.42L12 13.41l-6.04 6.05-1.42-1.42L10.59 12z'
@@ -59,12 +59,12 @@ const categories: { title: MessageKey; sections: Section[] }[] = [
       // In the order X shows them; the xnote entry comes after "More".
       {
         title: 'subNavMain',
-        keys: ['hideExploreNav', 'hideNotificationsNav', 'hideConnectNav', 'hideMessagesNav', 'hideCallsNav', 'hideHistoryNav', 'hidePremiumNav', 'hideProfileNav', 'hideXnoteNav'],
+        keys: ['hideExploreNav', 'hideNotificationsNav', 'hideConnectNav', 'hideMessagesNav', 'hideCallsNav', 'hideHistoryNav', 'hideCreatorStudioNav', 'hideArticlesNav', 'hidePremiumNav', 'hideProfileNav', 'hideXnoteNav'],
       },
       // Jobs and Money were not on the page to look at; they close the menu.
       {
         title: 'subNavMore',
-        keys: ['hideListsNav', 'hideCommunitiesNav', 'hideCreatorStudioNav', 'hideBusinessNav', 'hideAdsNav', 'hideSpacesNav', 'hideJobsNav', 'hideMoneyNav'],
+        keys: ['hideListsNav', 'hideCommunitiesNav', 'hideBusinessNav', 'hideAdsNav', 'hideSpacesNav', 'hideJobsNav', 'hideMoneyNav'],
       },
       { title: 'subPageParts', keys: ['hideSidebarContent', 'hideExplore', 'hideChatDrawer'] },
       { title: 'subDock', keys: ['dockSearch', 'dockTop', 'dockRefresh'] },
@@ -460,9 +460,6 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
 
 export function installPanel(store: Store, getNotice: () => MessageKey | null, cache?: Cache) {
   let dialog: HTMLDialogElement | undefined
-  // X gives its navigation items a pill of 10% text colour under the pointer, from script. The
-  // entry is a copy without that script; the pill's shape and transition come with the copy.
-  addStyle('#xnote-entry:hover > div { background-color: color-mix(in srgb, currentColor 10%, transparent); }')
   const notice = el('p')
   notice.setAttribute('role', 'status')
 
@@ -482,21 +479,24 @@ export function installPanel(store: Store, getNotice: () => MessageKey | null, c
     tab?.focus()
   }
 
-  // The entry is a clone of X's "More" button, so it gets X's own look in every theme and width.
-  const hasLabel = (node: Element) => node.querySelector('[dir]') !== null
+  // The entry is a clone of X's "More" button, so it gets X's own look, hover and width from its classes.
   const ensureEntry = () => {
-    const more = document.querySelector(MORE_BUTTON)
+    const more = document.querySelector(MORE)
     if (!more) return
-    const old = document.getElementById(ENTRY_ID)
-    if (old?.previousElementSibling === more && hasLabel(old) === hasLabel(more)) return
-    old?.remove()
+    if (more.nextElementSibling?.id === ENTRY_ID) return
+    document.getElementById(ENTRY_ID)?.remove()
 
     const entry = more.cloneNode(true) as HTMLElement
     entry.id = ENTRY_ID
-    for (const name of ['data-testid', 'aria-haspopup', 'aria-expanded']) entry.removeAttribute(name)
+    for (const name of ['data-slot', 'aria-haspopup', 'aria-expanded', 'data-trigger-disabled']) entry.removeAttribute(name)
     entry.setAttribute('aria-label', t('settings'))
-    entry.querySelector('path')?.setAttribute('d', ICON)
-    const label = entry.querySelector('[dir] span')
+    const svg = entry.querySelector('svg')
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', ICON)
+    svg?.removeAttribute('data-icon')
+    svg?.replaceChildren(path)
+    const label = entry.querySelector('span[data-label]')
+    label?.setAttribute('data-label', 'xnote')
     if (label) label.textContent = 'xnote'
     entry.addEventListener('click', open)
     more.after(entry)

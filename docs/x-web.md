@@ -13,7 +13,17 @@
 | 图标 | `svg[data-icon]`，如 `icon-logo-x`、`icon-logo-grok`、`icon-verified-premium`、`icon-home` / `icon-home-fill`（选中） |
 | 认证标记 | `[aria-haspopup=dialog]` 内的 `svg`，蓝标是 `icon-verified-*` |
 | 右侧栏搜索 | `[data-testid="SearchBox_Search_Input"]`（新版仅存的两个 testid 之一） |
+| 右侧栏内容 | `aside` 里搜索框下面并列的 `section`（Premium 推广、趋势、推荐关注）和页脚 `nav` |
+| 页头「订阅」 | `header a[href^="/i/premium_sign_up"]` |
 | 底部抽屉（Grok、聊天） | `[data-slot="xds-dock"]`、`xds-dock-item` |
+| 抽屉里的某一项 | `xds-dock-item` 里 `[data-slot="xds-dock-launcher"]` 的图标：`icon-logo-grok`、`icon-chat` |
+| 导航标签文字 | `nav span[data-label]` |
+| 关注 / 正在关注 | `button[data-slot="xds-button"][aria-label*="@"]`；「关注」带 `.bg-btn-primary`，「正在关注」带 `aria-haspopup=dialog`（取消要确认） |
+| 认证标记（帖子里） | `svg > use[href="#icon-verified-premium-color"]`（雪碧图），金标、灰标是别的 `href` |
+
+## 设计令牌
+
+X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但能读计算值：`--x-btn-primary`（主按钮，浅色主题 #141414）、`--x-btn-primary-hover/-pressed`、`--x-btn-brand`（#1d9bf0）、`--x-btn-brand-hover/-pressed`、`--x-fg-inverted`、`--x-blue-*`。经典蓝主题把 primary 指向 brand。
 
 ## 时间线
 
