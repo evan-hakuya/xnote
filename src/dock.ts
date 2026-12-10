@@ -103,7 +103,11 @@ export function installDock(store: Store, resume: Resume) {
   // shortcut: a reload of the page, X has no public way to load a timeline again; find X's own
   // refresh of a timeline if the reload feels slow.
   const refresh = button(REFRESH, t('refresh'), async () => {
-    if (resume.keepsHere()) await resume.clearHere()
+    if (resume.keepsHere()) {
+      await resume.clearHere()
+      // X's router keeps the page's scroll position for a reload (sessionStorage): a cleared feed starts at the top.
+      scrollTo(0, 0)
+    }
     location.reload()
   })
   refresh.addEventListener('mouseenter', () => refresh.setAttribute('aria-label', t(resume.keepsHere() ? 'clearAndRefresh' : 'refresh')))
