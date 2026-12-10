@@ -4,7 +4,7 @@ import { addStyle, onPageChange, queuePageCheck } from './page.ts'
 import { feedKind, isArticlePage, isMediaLayer } from './route.ts'
 import type { Store } from './settings.ts'
 import { createToc } from './toc.ts'
-import { articleOf, postActions, FOCAL, findRouter, MEDIA_VIEWER, openViewer, VIEWER_MEDIA, viewerPane, PAGE, PAGE_HEADER, POST, postText, relaySource, resolve, tweetRecordId } from './x.ts'
+import { articleOf, DOCK, postActions, FOCAL, findRouter, MEDIA_VIEWER, openViewer, VIEWER_MEDIA, viewerPane, PAGE, PAGE_HEADER, POST, postText, relaySource, resolve, tweetRecordId } from './x.ts'
 
 // The detail overlay is one popup size for every post: media or cover on the left, the post and
 // its replies in a side column on the right.
@@ -34,6 +34,10 @@ dialog.xnote-media-preview::backdrop { background: rgb(0 0 0 / 0.55); }
 #xnote-backdrop { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--xnote-bg); }
 #xnote-backdrop * { pointer-events: none !important; }
 html.xnote-sheet #xnote-backdrop::after { content: ''; position: absolute; inset: 0; z-index: 99; background: rgb(0 0 0 / 0.55); }
+/* X's floating buttons sit above the backdrop: darkened as the dimming would (55% black is 45%
+   brightness), and a click on them falls through to the backdrop and closes the popup. */
+html.xnote-sheet ${DOCK} { filter: brightness(0.45); pointer-events: none !important; }
+html.xnote-sheet ${DOCK} * { pointer-events: none !important; }
 #xnote-cover {
   position: fixed;
   z-index: 31;
@@ -130,6 +134,7 @@ type Sheet = {
   actionsHtml?: string
   from: string // the feed's path
   top: number // the feed's scroll position
+  card: { href: string | null; top: number } // the post that was opened, and where it was in the window
   opened: number
   shown: boolean
   trail: string[] // the pages opened inside the sheet, one browser history entry each
@@ -314,7 +319,8 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
     const cardText = articleOf(post) ? null : postText(post)
     const lineHeight = cardText ? parseFloat(getComputedStyle(cardText).lineHeight) : NaN
     const lines = cardText && lineHeight > 0 ? Math.max(1, Math.round(cardText.offsetHeight / lineHeight)) : 3
-    sheet = { backdrop, cover, from: location.pathname, top: scrollY, opened: Date.now(), shown: false, trail: [], lines, toc }
+    const card = { href: post.getAttribute('data-href'), top: post.getBoundingClientRect().top }
+    sheet = { backdrop, cover, from: location.pathname, top: scrollY, card, opened: Date.now(), shown: false, trail: [], lines, toc }
     setCover(post)
     // At the end of <body>: X's menus and dialogs come later and sit above; lookups find the real page first.
     document.body.append(backdrop, cover)
@@ -335,13 +341,35 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
       if (sheet === closing) sheet = null
     }
     if (location.pathname !== closing.from) return drop()
-    // Back on the feed: X builds it again and restores the scroll position. The copy shows the
-    // same picture, so it covers the page until that is done and nothing flashes.
+    // Back on the feed: X builds a short list first, then asks for the feed again and builds it
+    // whole; then images load and X moves the page as it measures the cards again, by rules for a
+    // single column. So the opened card is held where it was until the user moves the page, ten
+    // seconds at most. The copy shows the same picture and covers the page until the card is back.
     closing.backdrop.style.clipPath = ''
-    const deadline = performance.now() + 1500
+    const start = performance.now()
+    let still = 0
+    let moved = false
+    const stop = () => void (moved = true)
+    const inputs = ['wheel', 'keydown', 'pointerdown', 'touchstart'] as const
+    for (const type of inputs) addEventListener(type, stop, { passive: true, once: true })
     const reveal = () => {
-      if (sheet !== closing) return
-      if (location.pathname !== closing.from || isReadingPositionReady(closing.top) || performance.now() >= deadline) return drop()
+      const time = performance.now() - start
+      const shown = !closing.backdrop.isConnected
+      if (sheet !== closing || moved || location.pathname !== closing.from || time > 10000) {
+        for (const type of inputs) removeEventListener(type, stop)
+        return drop()
+      }
+      const href = closing.card.href
+      const post = href ? [...document.querySelectorAll(`main ${POST}[data-href="${href}"]`)].find((element) => !element.closest('#xnote-backdrop')) : null
+      if (post) {
+        const off = post.getBoundingClientRect().top - closing.card.top
+        if (Math.abs(off) > 1) {
+          scrollBy(0, off)
+          still = 0
+        } else still++
+      } else if (!href && isReadingPositionReady(closing.top)) still++
+      else if (Math.abs(scrollY - closing.top) > 2) scrollTo(0, closing.top) // brings the card's part of the feed in
+      if (!shown && (still > 5 || time > 1500)) closing.backdrop.remove()
       requestAnimationFrame(reveal)
     }
     requestAnimationFrame(reveal)

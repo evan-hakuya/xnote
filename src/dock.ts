@@ -24,7 +24,7 @@ const CSS = `
 /* shortcut: without X's column (not seen when logged in) the buttons stand alone and unstyled; copy
    the old own style back if that page turns up. */
 body > #xnote-dock { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: flex; flex-direction: column; gap: 12px; }
-#xnote-dock[hidden], #xnote-dock > [hidden], html.xnote-sheet #xnote-dock { display: none; }
+#xnote-dock[hidden], #xnote-dock > [hidden] { display: none; }
 /* X's frame clips what overflows it; the tooltip sits outside. */
 #xnote-dock > div { overflow: visible; cursor: pointer; }
 #xnote-dock button:hover::after {
@@ -77,6 +77,7 @@ export function installDock(store: Store, resume: Resume) {
   }
   const root = document.documentElement
   let searchPath = ''
+  let onFeed = false
   const closeSearch = () => {
     if (!root.classList.contains('xnote-spotlight')) return
     root.classList.remove('xnote-spotlight')
@@ -123,10 +124,12 @@ export function installDock(store: Store, resume: Resume) {
     if (location.pathname + location.search !== searchPath) closeSearch()
     const kind = feedKind(location.pathname)
     const values = store.get()
+    // Over a feed (X's media viewer, xnote's popup of a post) the buttons stay, under the dimming like X's.
+    if (kind !== 'keep' && !root.classList.contains('xnote-sheet')) onFeed = kind !== null
     search.parentElement!.hidden = !values.dockSearch
     top.parentElement!.hidden = !values.dockTop
     refresh.parentElement!.hidden = !values.dockRefresh
-    dock.hidden = !values.enabled || kind === null || kind === 'keep' || !(values.dockSearch || values.dockTop || values.dockRefresh)
+    dock.hidden = !values.enabled || !onFeed || !(values.dockSearch || values.dockTop || values.dockRefresh)
   }
   onPageChange(sync)
   store.subscribe(sync)
