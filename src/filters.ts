@@ -53,29 +53,34 @@ const WORDING = [COMPOSE, ALONE, COUNT, 'main [role="tablist"] [role="tab"]', ME
 
 export function installFilters(store: Store) {
   store.subscribe(queuePageCheck) // a switch that hides entries changes their sizes
+  // X rewrites its favicon links while it loads and on new notifications. The bird goes back in
+  // the same task, before the browser picks up X's .ico, so the head is watched on its own.
+  let head: MutationObserver | undefined
+  const favicon = () => {
+    const bird = store.get().enabled && store.get().birdLogo
+    // X shows unread notifications as "(3)" in the title and as a dot on the favicon.
+    const wanted = /^\(\d/.test(document.title) ? BIRD_ICON_UNREAD : BIRD_ICON
+    for (const link of document.head.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')) {
+      if (bird && link.href !== wanted) {
+        // X's icons are URLs; any other data: icon is a browser's own badge, left alone
+        if (!link.href.startsWith('data:')) link.dataset.xnoteHref = link.href
+        else if (link.href !== BIRD_ICON && link.href !== BIRD_ICON_UNREAD) continue
+        link.href = wanted
+      } else if (!bird && link.dataset.xnoteHref) {
+        link.href = link.dataset.xnoteHref
+        delete link.dataset.xnoteHref
+      }
+    }
+  }
 
   onPageChange(() => {
     const values = store.get()
     const classic = values.enabled && values.birdLogo
-
-    // X sets its favicon's href again on each page, and its .ico download can land after ours,
-    // so X's links are switched off (rel renamed) and the bird is a link of xnote's own.
-    // X shows unread notifications as "(3)" in the title and as a dot on the favicon.
-    for (const link of document.querySelectorAll<HTMLLinkElement>(classic ? 'link[rel~="icon"]:not(#xnote-icon)' : 'link[data-xnote-rel]')) {
-      if (classic) {
-        link.dataset.xnoteRel = link.rel
-        link.rel = 'xnote-off'
-      } else {
-        link.rel = link.dataset.xnoteRel!
-        delete link.dataset.xnoteRel
-      }
+    if (!head && document.head) {
+      head = new MutationObserver(favicon)
+      head.observe(document.head, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['href', 'rel'] })
     }
-    let bird = document.querySelector<HTMLLinkElement>('#xnote-icon')
-    if (classic) {
-      if (!bird) document.head.append(bird = Object.assign(document.createElement('link'), { id: 'xnote-icon', rel: 'icon' }))
-      const wanted = /^\(\d/.test(document.title) ? BIRD_ICON_UNREAD : BIRD_ICON
-      if (bird.href !== wanted) bird.href = wanted
-    } else bird?.remove()
+    if (document.head) favicon()
     if (!values.enabled) return
 
     // Mark each entry with what it is. The style rules in tweaks.ts hide by these marks. X reuses
