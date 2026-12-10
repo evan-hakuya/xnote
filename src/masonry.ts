@@ -23,6 +23,14 @@ html.xnote-masonry div:has(> ul.xnote-grid) { padding-inline: var(--xnote-gap); 
 ul.xnote-grid { --xnote-column: calc((100% - (var(--xnote-lanes) - 1) * var(--xnote-gap)) / var(--xnote-lanes)); margin-top: var(--xnote-gap) !important; }
 ul.xnote-grid > li[data-index] { width: var(--xnote-column) !important; left: calc(var(--xnote-lane, 0) * (var(--xnote-column) + var(--xnote-gap))) !important; }
 ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px; overflow: hidden; }
+/* X's placeholder posts while a feed loads: the same cards in columns. CSS columns count them
+   as columnsFor does: as many of at least the minimum width as fit. */
+html.xnote-masonry main [role="status"] > div:has(> * [class*="skeleton"]) {
+  columns: var(--xnote-card-min) auto; column-gap: var(--xnote-gap); padding: var(--xnote-gap) var(--xnote-gap) 0;
+}
+html.xnote-masonry main [role="status"] > div:has(> * [class*="skeleton"]) > * {
+  break-inside: avoid; margin-bottom: var(--xnote-gap); border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px;
+}
 /* A card is narrow: each button takes the width its count needs instead of an equal share, and
    its hover pill is 6px from the icon instead of 10px. The row overhangs the text by the same 6px
    (X: 8px), so the first icon still lines up with the text. */
@@ -175,6 +183,7 @@ export function installMasonry(store: Store) {
     // its lanes stay; one lane meanwhile would size every card again and lose the place on return.
     if (kind === 'keep' || root.classList.contains('xnote-sheet')) return
     root.style.setProperty('--xnote-gap', `${values.cardGap}px`)
+    root.style.setProperty('--xnote-card-min', `${values.cardMinWidth}px`)
     const wanted = values.enabled && kind !== null && values[switchFor[kind]]
     const ul = wanted ? document.querySelector<HTMLElement>(TIMELINE) : null
     if (ul && ul === active?.ul) return fit()
