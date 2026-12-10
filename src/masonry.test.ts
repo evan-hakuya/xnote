@@ -61,12 +61,11 @@ test('recognises both new-post controls without relying on translated text or a 
   assert.equal(isNewPostsControl(target), false)
 })
 
-test('a list that comes back with sizes in lanes gets the lanes from the start; others keep theirs', () => {
+test('a list of a masonry feed gets the last lanes from the start', () => {
   const want = { lanes: 3, gap: 12 }
   const back = { lanes: 1, initialMeasurementsCache: [{ lane: 0 }, { lane: 2 }] }
   assert.deepEqual(restoredLanes(back, want), { ...back, lanes: 3, gap: 12 })
-  const replies = { lanes: 1, initialMeasurementsCache: [{ lane: 0 }, { lane: 0 }] }
-  assert.equal(restoredLanes(replies, want), replies)
-  assert.equal(restoredLanes({ lanes: 1 }, want).lanes, 1)
+  assert.equal(restoredLanes({ lanes: 1 }, want).lanes, 3) // a list built again without sizes
+  assert.equal(restoredLanes({ lanes: 2 }, want).lanes, 2) // lanes of X's own stay
   assert.equal(restoredLanes(back, null), back)
 })

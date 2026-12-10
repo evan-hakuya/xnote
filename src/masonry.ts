@@ -40,12 +40,12 @@ type Lanes = { lanes: number; gap: number } | null
 
 /**
  * X makes a new virtualizer when the user comes back to a feed, with one lane and the sizes it
- * kept, which hold lanes. Turning the lanes on after that throws the sizes away and the page
- * drifts, so a list that comes back with lanes gets them from the start.
+ * kept, and back from a post it makes one twice. Turning the lanes on after that throws the
+ * sizes away and the page drifts, so every list of a masonry feed gets them from the start.
+ * The caller asks only on a masonry feed; `want` is the last feed's lanes.
  */
 export function restoredLanes(options: Virtualizer['options'], want: Lanes) {
-  const cache = options.initialMeasurementsCache
-  if (!want || options.lanes !== 1 || !Array.isArray(cache) || !cache.some((size) => size?.lane > 0)) return options
+  if (!want || options.lanes !== 1) return options
   return { ...options, ...want }
 }
 
