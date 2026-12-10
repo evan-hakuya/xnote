@@ -13,6 +13,7 @@ function fakeVirtualizer() {
     measurementsCache: [],
     setOptions(options) { this.options = options; this.given.push(options) },
     resizeItem() {},
+    scrollToIndex() {},
     notify(sync) { this.options.onChange?.(this, sync) },
   }
   return { v, renders }

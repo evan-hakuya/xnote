@@ -87,6 +87,7 @@ export function findRouter(root: Node = document): Router | null {
 export type Virtualizer = {
   options: { lanes?: number; gap?: number; onChange?: (instance: Virtualizer, sync: boolean) => void; [name: string]: unknown }
   setOptions(options: Virtualizer['options']): void
+  scrollToIndex(index: number, options?: { align?: 'start' | 'center' | 'end' | 'auto' }): void
   measurementsCache: ({ lane: number; size: number } | undefined)[]
   resizeItem(index: number, size: number): void
   notify?(sync: boolean): void
@@ -187,6 +188,11 @@ export function postId(element: Element) {
 /** The timeline entry behind a list item: X's `item` prop, one fiber up. */
 export function timelineEntry(li: Element): { entry_id?: string; content?: { __typename?: string } } | null {
   return fibers(li).map((fiber) => fiber.memoizedProps?.item).find((item) => typeof item?.entry_id === 'string') ?? null
+}
+
+/** Every entry of the list an item is in, drawn or not: the `items` prop of the list a few components up. */
+export function timelineEntries(li: Element): { entry_id?: string }[] {
+  return fibers(li).map((fiber) => fiber.memoizedProps?.items).find(Array.isArray) ?? []
 }
 
 /**

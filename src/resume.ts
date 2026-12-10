@@ -1,6 +1,10 @@
-import { onPageChange } from './page.ts'
-import { fibers, isNewPostsControl } from './react.ts'
+import { isNewPostsControl } from './react.ts'
 import type { Settings, Store } from './settings.ts'
+import { findVirtualizer, POST, timelineEntries, TIMELINE_ITEM } from './x.ts'
+
+// The page's own window: with grants the userscript manager hands out a proxy, and a fetch set on
+// the proxy is not the one X calls.
+declare const unsafeWindow: Window | undefined
 
 /**
  * Refresh keeps the timeline: xnote keeps a copy of what X loaded for a home timeline. After a
@@ -11,7 +15,7 @@ import type { Settings, Store } from './settings.ts'
  */
 
 type Switch = 'resumeForYou' | 'resumeFollowing' | 'resumeLists'
-type Entry = { entryId: string; sortIndex?: string; content?: any }
+type Entry = { entry_id: string; sort_index?: string; content?: any }
 /** The copy of one timeline. `shell` is X's first answer, whose entries are replaced on reuse. */
 export type Saved = {
   shell: any
@@ -32,10 +36,11 @@ const MAX_ENTRIES = 200
 const KEEP_ABOVE = 20
 const KEEP_BELOW = 60
 
-/** Which home timeline a request of X is for: For you, Following, or a pinned list. */
+/** Which home timeline a request of X is for: For you, Following, or a pinned list. Following's name ends in "Query". */
 export function timelineOf(op: string, variables: any): { key: string; toggle: Switch } | null {
-  if (op === 'HomeLatestTimeline') return { key: 'following', toggle: 'resumeFollowing' }
-  if (op !== 'HomeTimeline') return null
+  const name = op.replace(/Query$/, '')
+  if (name === 'HomeLatestTimeline') return { key: 'following', toggle: 'resumeFollowing' }
+  if (name !== 'HomeTimeline') return null
   return variables?.tag ? { key: `list:${variables.tag}`, toggle: 'resumeLists' } : { key: 'forYou', toggle: 'resumeForYou' }
 }
 
@@ -57,10 +62,10 @@ function parts(json: any) {
   for (const instruction of instructionsOf(json) ?? []) {
     const list: Entry[] = instruction.entries ?? (instruction.entry ? [instruction.entry] : [])
     for (const entry of list) {
-      const type = entry?.content?.cursorType
+      const type = entry?.content?.cursor_type
       if (type === 'Top') top = entry
       else if (type === 'Bottom') bottom = entry
-      else if (instruction.type === 'TimelineAddEntries' && typeof entry?.entryId === 'string') entries.push(entry)
+      else if (instruction.__typename === 'TimelineAddEntries' && typeof entry?.entry_id === 'string') entries.push(entry)
     }
   }
   return { entries, top, bottom }
@@ -71,14 +76,14 @@ const cursorOf = (entry?: Entry) => entry?.content?.value as string | undefined
 /** How many posts a copy holds: a conversation counts each of its posts. */
 export function postsIn(saved: Saved) {
   return saved.entries.reduce((sum, entry) => {
-    if (entry.entryId.startsWith('tweet-')) return sum + 1
-    if (entry.entryId.startsWith('home-conversation-')) return sum + (entry.content?.items?.length ?? 0)
+    if (entry.entry_id.startsWith('tweet-')) return sum + 1
+    if (entry.entry_id.startsWith('home-conversation-')) return sum + (entry.content?.items?.length ?? 0)
     return sum
   }, 0)
 }
 const without = (entries: Entry[], known: Entry[]) => {
-  const ids = new Set(known.map((entry) => entry.entryId))
-  return entries.filter((entry) => !ids.has(entry.entryId))
+  const ids = new Set(known.map((entry) => entry.entry_id))
+  return entries.filter((entry) => !ids.has(entry.entry_id))
 }
 
 export function fromFirst(json: any, now: number): Saved {
@@ -115,14 +120,14 @@ export function commit(saved: Saved, now: number) {
 
 /** Keeps the posts around `id`, the post the user is at. Without it, the first posts. */
 export function trimAround(saved: Saved, id: string | undefined) {
-  const at = saved.entries.findIndex((entry) => entry.entryId === `tweet-${id}` || JSON.stringify(entry.content ?? '').includes(`"${id}"`))
+  const at = saved.entries.findIndex((entry) => entry.entry_id === `tweet-${id}` || JSON.stringify(entry.content ?? '').includes(`"${id}"`))
   const start = Math.max(0, at - KEEP_ABOVE)
   saved.entries = saved.entries.slice(start, Math.max(0, at) + KEEP_BELOW + 1)
 }
 
 /** The ids of the posts in an entry: a conversation has several. */
 export const postIdsOf = (entry: Entry) =>
-  [entry.entryId, ...(entry.content?.items ?? []).map((item: any) => item?.entryId)].flatMap((name) =>
+  [entry.entry_id, ...(entry.content?.items ?? []).map((item: any) => item?.entry_id)].flatMap((name) =>
     [...String(name).matchAll(/tweet-(\d+)/g)].map((match) => match[1]!),
   )
 
@@ -139,8 +144,8 @@ export function answerFrom(saved: Saved) {
   const instructions = instructionsOf(json)
   if (!instructions) return null
   const entries = [saved.top, ...saved.entries, saved.bottom].filter(Boolean)
-  const kept = instructions.filter((instruction) => !['TimelineAddEntries', 'TimelineShowAlert'].includes(instruction.type))
-  instructions.splice(0, instructions.length, { type: 'TimelineAddEntries', entries }, ...kept)
+  const kept = instructions.filter((instruction) => !['TimelineAddEntries', 'TimelineShowAlert'].includes(instruction.__typename))
+  instructions.splice(0, instructions.length, { __typename: 'TimelineAddEntries', entries }, ...kept)
   return JSON.stringify(json)
 }
 
@@ -148,8 +153,8 @@ export function answerFrom(saved: Saved) {
 export function withNewer(json: any, extra: Entry[]) {
   const instructions = instructionsOf(json)
   if (!instructions) return json
-  let add = instructions.find((instruction) => instruction.type === 'TimelineAddEntries')
-  if (!add) instructions.push((add = { type: 'TimelineAddEntries', entries: [] }))
+  let add = instructions.find((instruction) => instruction.__typename === 'TimelineAddEntries')
+  if (!add) instructions.push((add = { __typename: 'TimelineAddEntries', entries: [] }))
   add.entries.unshift(...without(extra, add.entries))
   return json
 }
@@ -216,19 +221,12 @@ export function installResume(store: Store) {
 
   // The timeline on screen, from the last request X made for one; unknown right after a tab switch.
   let active: string | null = null
-  let restore: { top: number; anchor?: Saved['anchor']; until: number } | undefined
-  let placed = false // X has shown a copy since the page loaded
-  // The link of a post, by its id: the time of a post links to the post.
-  // Hidden posts measure as 0 × 0 at the top, and posts that the masonry has not placed yet (it
-  // keeps them unseen) sit at the top of the grid while X rebuilds the feed: never use those.
-  // A far-off card of the masonry skips drawing its content but keeps its place: it counts.
-  const shown = (element: Element) =>
-    element.getBoundingClientRect().height > 0 &&
-    (element.closest('.xnote-far') !== null || element.checkVisibility({ visibilityProperty: true }))
-  // A parked post has no time link. Scroll its slot into range, then refine the offset
-  // with the real link on the next frame after React mounts the post.
-  const postLink = (id: string) => [...document.querySelectorAll(`main article a[href$="/status/${id}"]:has(time)`)].find(shown)
-    ?? document.querySelector(`main .xnote-grid > [data-xnote-parked-post="${id}"]`)
+  let restore: { top: number; anchor?: Saved['anchor']; until: number; jumped?: boolean } | undefined
+  // The posts of the timeline, not the posts they quote. Hidden posts measure as 0 × 0: never those.
+  const shown = (element: Element) => element.getBoundingClientRect().height > 0 && element.checkVisibility({ visibilityProperty: true })
+  const posts = () => [...document.querySelectorAll(`main ul > li[data-index] ${POST}`)].filter((post) => !post.parentElement?.closest(POST) && shown(post))
+  // X's list only draws the posts near the window: until the post is drawn, the scroll position stands in.
+  const postLink = (id: string) => posts().find((post) => post.getAttribute('data-href')?.endsWith(`/status/${id}`))
   // Back to the post that was at the top of the window. The page grows and shrinks for a long
   // time while images load and X builds the feed again, so keep the post there until the user
   // moves the page; a minute at most.
@@ -236,23 +234,23 @@ export function installResume(store: Store) {
     if (!restore) return
     if (location.pathname !== '/home' || Date.now() > restore.until) return void (restore = undefined)
     const link = restore.anchor && postLink(restore.anchor.id)
-    const top = link ? scrollY + link.getBoundingClientRect().top - restore.anchor!.offset : restore.top
+    if (!link && restore.anchor && !restore.jumped) {
+      // X's list draws the post only near the window: ask the list to bring its entry there first.
+      const item = document.querySelector(TIMELINE_ITEM)
+      const id = restore.anchor.id
+      const index = item ? timelineEntries(item).findIndex((entry) => entry.entry_id === `tweet-${id}` || postIdsOf(entry as Entry).includes(id)) : -1
+      const list = index >= 0 && findVirtualizer(item!)
+      if (list) {
+        restore.jumped = true
+        list.scrollToIndex(index, { align: 'start' })
+      }
+    }
+    // After the jump the list keeps its own place until the post is drawn; then the post sets it.
+    const top = link ? scrollY + link.getBoundingClientRect().top - restore.anchor!.offset : restore.jumped ? scrollY : restore.top
     if (document.documentElement.scrollHeight - innerHeight >= top && Math.abs(scrollY - top) > 2) scrollTo(0, top)
     requestAnimationFrame(keepPlace)
   }
 
-  // X asks for newer posts by itself only when the user comes back to the top, or on a timer that
-  // waits until its first answer is old. After the copy is on the page, run X's own poll once, so
-  // that its "Show 28 posts" line appears right away (ADR-0001: X makes the request).
-  let askNewer = false
-  onPageChange(() => {
-    if (!askNewer || location.pathname !== '/home') return
-    const cell = document.querySelector('[data-testid="primaryColumn"] section [data-testid="cellInnerDiv"]')
-    if (!cell?.parentElement) return
-    const timeline = fibers(cell.parentElement).map((fiber) => fiber.stateNode).find((node) => typeof node?._foregroundPollAction === 'function')
-    askNewer = false
-    if (timeline) setTimeout(() => timeline._foregroundPollAction(), 1000)
-  })
   for (const type of ['wheel', 'keydown', 'pointerdown', 'touchstart']) addEventListener(type, () => void (restore = undefined), { passive: true })
 
   // The posts of X's first answer after a page load, by timeline, until X asks for newer posts.
@@ -262,81 +260,67 @@ export function installResume(store: Store) {
     return saved && Date.now() - saved.savedAt < MAX_AGE ? saved : undefined
   }
 
-  type Request = XMLHttpRequest & { xnoteUrl?: string; xnoteKept?: boolean }
-  const proto = XMLHttpRequest.prototype
-  const open = proto.open
-  const send = proto.send
-  proto.open = function (this: Request, ...args: any[]) {
-    this.xnoteUrl = String(args[1])
-    return (open as any).apply(this, args)
-  }
-  proto.send = function xnoteSend(this: Request, body?: any) {
-    const url = this.xnoteUrl ?? ''
+  // X's web app asks for timelines with fetch: a POST whose body holds the variables.
+  const page = typeof unsafeWindow === 'object' ? unsafeWindow : window
+  const nativeFetch = page.fetch
+  page.fetch = async function (this: unknown, input: RequestInfo | URL, init?: RequestInit) {
+    const url = input instanceof Request ? input.url : String(input)
     const op = /\/graphql\/[^/]+\/(\w+)/.exec(url)?.[1]
-    let variables: any
+    if (!op || !timelineOf(op, null)) return nativeFetch.call(this, input, init)
+    let variables: any = null
     try {
-      variables = typeof body === 'string' && body ? JSON.parse(body).variables : JSON.parse(new URL(url, location.href).searchParams.get('variables') ?? 'null')
-    } catch {
-      variables = null
-    }
-    const timeline = op ? timelineOf(op, variables) : null
-    if (!timeline || !on(timeline.toggle)) return send.call(this, body)
+      const body = typeof init?.body === 'string' ? init.body : input instanceof Request ? await input.clone().text() : ''
+      variables = body ? JSON.parse(body).variables : JSON.parse(new URL(url, location.href).searchParams.get('variables') ?? 'null')
+    } catch {}
+    const timeline = timelineOf(op, variables)
+    if (!timeline || !on(timeline.toggle)) return nativeFetch.call(this, input, init)
     const { key } = timeline
     active = key
     const first = variables?.requestContext === 'launch'
     const cursor = typeof variables?.cursor === 'string' ? variables.cursor : undefined
     // X's first request can come before the stored copies are read, on a busy page: it waits for
     // them, or X gets its newest posts and the copy is lost.
-    if (first && !loaded) return void loading.then(() => xnoteSend.call(this, body))
+    if (first && !loaded) await loading
 
-    if (first && fresh(key)) {
-      // X gets the copy; the posts of its own answer wait for its next request for newer posts.
-      rewrite(this, (json) => {
-        const saved = fresh(key)
-        if (!saved) return null
-        this.xnoteKept = true
-        waiting.set(key, newIn(saved, json))
-        saved.pending = undefined
-        // X asks again each time the user comes back to Home from another page; its poll for newer
-        // posts is needed once only.
-        if (!placed) askNewer = placed = true
-        if (saved.scroll > 0) {
-          trimAround(saved, saved.anchor?.id)
-          restore = { top: saved.scroll, anchor: saved.anchor, until: Date.now() + 60000 }
-          requestAnimationFrame(keepPlace)
-        }
-        // The written copy held only posts the user saw.
-        for (const entry of saved.entries) for (const id of postIdsOf(entry)) seen.add(id)
-        return answerFrom(saved)
-      })
-    } else if (cursor && waiting.get(key)?.length && cursor === cursorOf(copies.get(key)?.top)) {
-      rewrite(this, (json) => {
-        const extra = waiting.get(key) ?? []
-        waiting.delete(key)
-        return JSON.stringify(withNewer(json, extra))
-      })
+    const response = await nativeFetch.call(this, input, init)
+    let json: any
+    try {
+      if (response.status !== 200) return response
+      json = await response.clone().json()
+    } catch {
+      return response
     }
-
-    this.addEventListener('load', () => {
-      if (this.xnoteKept || this.status !== 200) return
-      let json: any
-      try {
-        json = JSON.parse(this.responseText)
-      } catch {
-        return
+    let text: string | null = null
+    const saved = first ? fresh(key) : undefined
+    if (saved) {
+      // X gets the copy; the posts of its own answer wait for its next request for newer posts.
+      waiting.set(key, newIn(saved, json))
+      saved.pending = undefined
+      if (saved.scroll > 0) {
+        trimAround(saved, saved.anchor?.id)
+        restore = { top: saved.scroll, anchor: saved.anchor, until: Date.now() + 60000 }
+        requestAnimationFrame(keepPlace)
       }
-      const saved = copies.get(key)
+      // The written copy held only posts the user saw.
+      for (const entry of saved.entries) for (const id of postIdsOf(entry)) seen.add(id)
+      text = answerFrom(saved)
+    } else {
+      if (cursor && waiting.get(key)?.length && cursor === cursorOf(copies.get(key)?.top)) {
+        json = withNewer(json, waiting.get(key)!)
+        waiting.delete(key)
+        text = JSON.stringify(json)
+      }
+      const known = copies.get(key)
       if (first) copies.set(key, fromFirst(json, Date.now()))
-      else if (!saved || !addAnswer(saved, cursor, json, Date.now())) return
-      save(key)
-    })
-    return send.call(this, body)
+      if (first || (known && addAnswer(known, cursor, json, Date.now()))) save(key)
+    }
+    return text === null ? response : new Response(text, { status: response.status, statusText: response.statusText, headers: response.headers })
   }
 
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null
     // A tab without a new request shows a timeline that X kept in memory: which one is unknown.
-    if (target?.closest('[data-testid="primaryColumn"] [role="tab"]')) active = null
+    if (target?.closest('main [role="tab"]')) active = null
     // X's pill and its "Show 28 posts" line put the newer posts on the page.
     if (!isNewPostsControl(target)) return
     restore = undefined
@@ -356,19 +340,20 @@ export function installResume(store: Store) {
     if (restore || !active || location.pathname !== '/home') return
     const saved = copies.get(active)
     if (saved) {
-      saved.scroll = scrollY
       // The highest post that starts inside the window.
       let best: { id: string; offset: number } | undefined
-      for (const link of document.querySelectorAll('main article a[href*="/status/"]:has(time)')) {
-        if (link.closest('article article, div[role="link"]') || !shown(link)) continue // a quoted or hidden post
-        const offset = link.getBoundingClientRect().top
-        const id = link.getAttribute('href')?.split('/').pop()
-        const box = link.closest('article')?.getBoundingClientRect()
-        if (id && box && Math.min(box.bottom, innerHeight) - Math.max(box.top, 0) >= Math.min(box.height / 2, innerHeight * 0.4)) seen.add(id)
+      for (const post of posts()) {
+        const box = post.getBoundingClientRect()
+        const offset = box.top
+        const id = post.getAttribute('data-href')?.match(/\/status\/(\d+)/)?.[1]
+        if (id && Math.min(box.bottom, innerHeight) - Math.max(box.top, 0) >= Math.min(box.height / 2, innerHeight * 0.4)) seen.add(id)
         if (id && offset >= 0 && offset < innerHeight && (!best || offset < best.offset)) best = { id, offset }
       }
+      // No post drawn yet, as right after a page load: the place is unknown, keep the old one.
+      if (!best) return
+      saved.scroll = scrollY
       saved.anchor = best
-      if (best && saved.entries.length > MAX_ENTRIES / 2) trimAround(saved, best.id)
+      if (saved.entries.length > MAX_ENTRIES / 2) trimAround(saved, best.id)
       save(active)
     }
   }
@@ -412,41 +397,3 @@ export type ResumeSwitch = Switch
 const RESUME_SWITCHES: Switch[] = ['resumeForYou', 'resumeFollowing', 'resumeLists']
 const timelineToggle = (key: string): Switch =>
   key === 'forYou' ? 'resumeForYou' : key === 'following' ? 'resumeFollowing' : 'resumeLists'
-
-/**
- * Changes what X reads of a request's answer, once the answer is complete. `change` gets the
- * answer and returns the text X reads instead, or null to leave the answer as it is.
- */
-function rewrite(xhr: XMLHttpRequest, change: (json: any) => string | null) {
-  // The browser's own getters: the last ones on the prototype chain. Other extensions put their
-  // own getters in front, and those read the instance again, which would come back here.
-  const native = (name: string) => {
-    let found: (() => any) | undefined
-    for (let proto = Object.getPrototypeOf(xhr); proto; proto = Object.getPrototypeOf(proto)) {
-      found = Object.getOwnPropertyDescriptor(proto, name)?.get ?? found
-    }
-    return found
-  }
-  const [text, response, state, status] = ['responseText', 'response', 'readyState', 'status'].map(native)
-  if (!text || !response || !state || !status) return // leave X's answer as it is
-  let result: string | null | undefined
-  const changed = () => {
-    if (result !== undefined) return result
-    if (state.call(xhr) !== 4 || status.call(xhr) !== 200) return null
-    try {
-      result = change(JSON.parse(text.call(xhr)))
-    } catch {
-      result = null
-    }
-    return result
-  }
-  Object.defineProperty(xhr, 'responseText', { configurable: true, get: () => changed() ?? text.call(xhr) })
-  Object.defineProperty(xhr, 'response', {
-    configurable: true,
-    get: () => {
-      const value = changed()
-      if (value === null) return response.call(xhr)
-      return xhr.responseType === 'json' ? JSON.parse(value) : value
-    },
-  })
-}
