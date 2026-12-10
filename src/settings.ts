@@ -16,7 +16,7 @@ export const defaults = {
   resumeForYou: false,
   resumeFollowing: false,
   resumeLists: false,
-  cardMinWidth: 380, // the action bar of nearly every post fits at this width without dropping a count
+  cardMinWidth: 440, // x-web's action bar is card width - 66px and needs ~370px to keep every count
   cardGap: 12,
   wideLayout: false,
   // General switches. The defaults are the values the owner had in Control Panel for Twitter,
