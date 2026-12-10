@@ -38,6 +38,10 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 | 条目数据 | `li` fiber 上一层 props 的 `item`：`entry_id`（`tweet-` `promoted-` `who-to-follow-` `conversationthread-` `home-conversation-` `cursor-` `trend-` …）、`content.__typename` |
 | 虚拟列表 | `li` fiber 向上第 7 层是列表组件，props 有 `items`、`overscan`、`onNearEnd`；它第 40 个 hook 的 state 是 TanStack `Virtualizer`（`options.lanes`、`gap`、`laneAssignmentMode`、`setOptions`、`measurementsCache[i].lane`、`getVirtualItems()` 返回 `{index, lane, start, size}`）。xnote 按特征找它，不按序号 |
 | 返回时间线 | X 用 `initialOffset`（离开时的 scrollY）和 `initialMeasurementsCache`（只存一部分条目）恢复；`laneAssignmentMode:"measured"` 时回来会偏，保持 X 默认的 `estimate` |
+| 条目类型 | `filters.ts` 按 `entry_id` 给 `li` 标 `data-xnote`（会被回收，`data-xnote-entry` 变了就重标）。转帖：Relay 里 `Tweet.legacy.retweeted_status_results` 非空，此时帖子链接指向原帖；引用：`quoted_tweet_results`（`TweetResults`）`.result`；`display:none` 的条目高度量为 0，不留空 |
+| 卡片里的帖子 | 串推卡片是 `li > div > 帖子, 帖子…`；引用帖嵌在帖子里，外层是只装它的 `div` |
+| 探索页 | `main` 里第一条 `[data-top-chrome]` 是搜索框，第二条带 `tablist`，内容在 `section` |
+| 用词 | 发帖按钮 `#sidebar-compose-post`；输入框的「发帖」是没有标记的 `xds-button`，只在整段文字是那个词时替换。个人主页标题下的「6 帖子」没有标记，未处理 |
 
 ## 帖子
 

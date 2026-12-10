@@ -13,6 +13,8 @@ export const icon = (name: string) => `svg[data-icon="${name}"]`
 
 // Posts
 export const POST = '[role="link"][data-href*="/status/"]'
+/** A post that a post quotes. A long-form article embeds posts too, and those are not quotes. */
+export const QUOTE = `${POST} ${POST}:not([data-article-part] *)`
 /** The post that a post page is about. */
 export const FOCAL = 'main [tabindex="-1"][data-navigation-stop] > article'
 // The page's title bar, which sticks to the top.
@@ -143,6 +145,15 @@ export function resolve(source: Source, id: string, depth = 8): any {
 
 /** Relay's id of a post: base64 of "Tweet:<rest_id>". */
 export const tweetRecordId = (restId: string) => btoa(`Tweet:${restId}`)
+
+/** Follows `path` from a record through its links, one record at a time: cheaper than `resolve`. */
+export function walk(source: Source, record: any, ...path: string[]): any {
+  for (const key of path) {
+    const value = record?.[key]
+    record = typeof value?.__ref === 'string' ? source.get(value.__ref) : value
+  }
+  return record ?? null
+}
 
 export type Post = { id: string; screenName: string; name: string; text: string; media: any[]; quoted: string | null; createdAt?: Date }
 

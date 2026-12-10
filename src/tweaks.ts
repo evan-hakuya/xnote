@@ -1,13 +1,13 @@
 import { BIRD_COMPOSE } from './classic-assets.ts'
 import { onPageChange } from './page.ts'
 import type { Settings, Store } from './settings.ts'
-import { type Action, action, COMPOSE, DOCK, icon, NAV, VIEWS } from './x.ts'
+import { type Action, action, COMPOSE, DOCK, icon, NAV, POST, QUOTE, TIMELINE_ITEM, VIEWS } from './x.ts'
 
 // The general switches. Features follow Control Panel for Twitter (MIT, Jonny Buchanan); the
 // marks are those of X's new front end, from x.ts (see docs/x-web.md).
 const MENU = '[role="menu"]'
 /** A quoted post in a post: its box, and the box above with its top space when nothing else, such as media, shares it. */
-// shortcut: still the old front end's marks; filters.ts and the share window move in phase 4.
+// shortcut: still the old front end's marks, for the share window only; it moves in phase 5.
 export const QUOTE_BOXES = [
   'div:has(> div[role="link"] [data-testid="User-Name"])',
   'div[aria-labelledby]:has(> div:only-child > div[role="link"] [data-testid="User-Name"])',
@@ -27,8 +27,9 @@ const BIRD_HOME = [
 // The badge that Control Panel for Twitter draws for a paid blue tick.
 const PAID_TICK =
   'M16.5 3H2v18h15c3.038 0 5.5-2.46 5.5-5.5 0-1.4-.524-2.68-1.385-3.65-.08-.09-.089-.22-.023-.32.574-.87.908-1.91.908-3.03C22 5.46 19.538 3 16.5 3zm-.796 5.99c.457-.05.892-.17 1.296-.35-.302.45-.684.84-1.125 1.15.004.1.006.19.006.29 0 2.94-2.269 6.32-6.421 6.32-1.274 0-2.46-.37-3.459-1 .177.02.357.03.539.03 1.057 0 2.03-.35 2.803-.95-.988-.02-1.821-.66-2.109-1.54.138.03.28.04.425.04.206 0 .405-.03.595-.08-1.033-.2-1.811-1.1-1.811-2.18v-.03c.305.17.652.27 1.023.28-.606-.4-1.004-1.08-1.004-1.85 0-.4.111-.78.305-1.11 1.113 1.34 2.775 2.22 4.652 2.32-.038-.17-.058-.33-.058-.51 0-1.23 1.01-2.22 2.256-2.22.649 0 1.235.27 1.647.7.514-.1.997-.28 1.433-.54-.168.52-.526.96-.992 1.23z'
-// A timeline entry that filters.ts marked with what it is. shortcut: old front end's cells, until phase 4.
-const marked = (kind: string) => hide(`[data-testid="cellInnerDiv"][data-xnote~="${kind}"]`)
+// A timeline entry that filters.ts marked with what it is.
+const entry = (kind: string) => `${TIMELINE_ITEM}[data-xnote~="${kind}"]`
+const marked = (kind: string) => hide(entry(kind))
 const BLUE = 'var(--x-btn-brand, #1d9bf0)'
 
 type Switch = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
@@ -49,6 +50,8 @@ const rules: Partial<Record<Switch, string>> = {
     `button:has(${icon('icon-logo-grok')}, ${icon('icon-logo-grok-fill')})`,
     // "Edit image" on a photo, in menus and in the media viewer: every link that goes to Grok Imagine.
     'a:is([href^="/i/imagine"], [href^="https://grok.com/imagine"], [href^="/i/grok-redirect"])',
+    // Grok Bot offers in the timeline, such as holiday shopping: a prompt whose button goes to a Grok page.
+    `${entry('prompt')}:has(a[href*="grok"])`,
   ),
   hidePremiumNav: navItem('a[href^="/i/premium_sign_up"]'),
   hideConnectNav: navItem('a:is([href$="/i/connect_people"], [href$="/i/follow_people"])'),
@@ -109,12 +112,12 @@ svg > use[href="#icon-verified-premium-color"] { display: none; }`,
   hidePrompts: marked('prompt'),
   hideMorePosts: marked('more'),
   hideUnavailableQuotes: marked('tombstone'),
-  hideQuotes: hide(...QUOTE_BOXES.map((box) => `#react-root article ${box}`)), // not in the share window, which has its own switch
-  // The tabs and the content of Explore, which leaves the search box. shortcut: old front end's marks, until phase 4.
-  hideExplore: hide(
-    'html.xnote-explore [data-testid="primaryColumn"] > div > div:first-of-type nav',
-    'html.xnote-explore [data-testid="primaryColumn"] section > h1 + div[aria-label] > div',
-  ),
+  // The quote, and its box when the box holds nothing else. Not in the share window, which has its own switch.
+  hideQuotes: hide(`${QUOTE}:not(.xnote-share *)`, `${POST} div:has(> ${POST}:only-child):not([data-article-part] *, .xnote-share *)`),
+  // In a thread card of the masonry, the posts after the first.
+  hideThreadReplies: hide(`html.xnote-masonry ${TIMELINE_ITEM} > div > ${POST} ~ ${POST}`),
+  // The tabs and the content of Explore, which leaves the search box in the first bar.
+  hideExplore: hide('html.xnote-explore main [data-top-chrome]:has([role="tablist"])', 'html.xnote-explore main section'),
   // The labels get the page's base font size and the normal weight; the xnote entry is a copy, so it too.
   navNormalFont: `${NAV} span[data-label] { font-size: 1rem !important; font-weight: normal !important; }`,
   menuNormalFont: '[data-slot="xds-menu-item"] { font-weight: normal !important; }',
@@ -146,7 +149,7 @@ export function installTweaks(store: Store) {
     const on = (Object.keys(rules) as Switch[]).filter((key) => values.enabled && values[key])
     // Account names are letters, digits and "_", so they are safe inside a selector.
     const muted = values.enabled ? values.mutedQuotes.toLowerCase().split(/[\s,@]+/).filter((name) => /^\w+$/.test(name)) : []
-    const quotes = muted.length ? hide(...muted.map((name) => `[data-testid="cellInnerDiv"][data-xnote-quote="${name}"]`)) : ''
+    const quotes = muted.length ? hide(...muted.map((name) => `${TIMELINE_ITEM}[data-xnote-quote="${name}"]`)) : ''
     style.textContent = [...on.map((key) => rules[key]), quotes].join('\n')
   })
 

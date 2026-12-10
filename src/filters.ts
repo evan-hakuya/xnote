@@ -1,21 +1,25 @@
 import { BIRD_ICON, BIRD_ICON_UNREAD } from './classic-assets.ts'
 import { pickLang, type Lang } from './i18n.ts'
 import { onPageChange } from './page.ts'
-import { fibers } from './react.ts'
 import type { Store } from './settings.ts'
+import { COMPOSE, MENU_ITEM, relaySource, timelineEntry, TIMELINE_ITEM, tweetRecordId, walk } from './x.ts'
+
+/** What X's store says about the post of an entry. `quotedType` is the typename of the post it quotes. */
+export type PostFacts = { retweet: boolean; quotedType?: string; quotedName?: unknown }
 
 /**
  * What a timeline entry is, for the switches that hide entries. `entryId` is X's own id of the
- * entry, such as "who-to-follow-123", and `tweet` is X's data of the post, if it is one.
+ * entry, such as "who-to-follow-123"; `post` is set when the entry is a post.
  */
-export function kindsOf(entryId: string, tweet: any, unavailableQuote: boolean) {
+export function kindsOf(entryId: string, post: PostFacts | null) {
   const kinds: string[] = []
   if (/who-to-(follow|subscribe)|community-to-join|suggest/i.test(entryId)) kinds.push('suggest')
   if (/messageprompt|inlineprompt|relevanceprompt/i.test(entryId)) kinds.push('prompt')
   if (/tweetdetailrelatedtweets/i.test(entryId)) kinds.push('more')
-  if (tweet?.retweeted_status) kinds.push('retweet')
-  if (unavailableQuote) kinds.push('tombstone')
-  const quoted = tweet?.quoted_status?.user?.screen_name
+  if (post?.retweet) kinds.push('retweet')
+  // shortcut: the typenames of a quote X will not show are a guess from the old API; check them when one turns up.
+  if (/Tombstone|Unavailable/.test(post?.quotedType ?? '')) kinds.push('tombstone')
+  const quoted = post?.quotedName
   return { kinds, quoted: typeof quoted === 'string' ? quoted.toLowerCase() : undefined }
 }
 
@@ -41,22 +45,9 @@ export function classicWords(text: string, lang: Lang) {
 }
 
 // Where X's own wording is. Never the text of posts, names or anything else a person wrote:
-// a heading can be a person's name, so a heading only counts when it is one of the words alone.
-const TITLE = '[data-testid="primaryColumn"] h2[role="heading"]'
-const WORDING = [
-  '[data-testid="SideNav_NewTweet_Button"]',
-  '[data-testid="tweetButtonInline"]',
-  '[data-testid="tweetButton"]',
-  TITLE,
-  `${TITLE} + div`,
-  '[data-testid="primaryColumn"] [role="tablist"] [role="tab"]',
-  '[data-testid="pillLabel"]',
-  '[data-testid="cellInnerDiv"]:not(:has(article)) [role="button"]',
-  '#layers [role="menuitem"]',
-  '[data-testid="HoverLabel"]',
-  '.public-DraftEditorPlaceholder-inner',
-  '[data-testid="sidebarColumn"] h2',
-].join(',')
+// a heading or a button can hold a person's name, so those only count when they are one of the words alone.
+const ALONE = 'main :is(h1, h2), button[data-slot="xds-button"]'
+const WORDING = [COMPOSE, ALONE, 'main [role="tablist"] [role="tab"]', MENU_ITEM, '[role="tooltip"]', 'aside h2'].join(',')
 
 export function installFilters(store: Store) {
   let xIcon: string | undefined // X's own favicon, to put back when the classic style goes off
@@ -74,20 +65,27 @@ export function installFilters(store: Store) {
     }
     if (!values.enabled) return
 
-    // Mark each entry once with what it is. The style rules in tweaks.ts hide by these marks.
-    for (const cell of document.querySelectorAll<HTMLElement>('[data-testid="cellInnerDiv"]:not([data-xnote])')) {
-      const entryId = fibers(cell).map((fiber) => fiber.memoizedProps?.item?.data?.entryId).find((id) => typeof id === 'string')
-      if (!entryId) continue
-      const article = cell.querySelector('article')
-      if (!article && cell.childElementCount === 0) continue // X has not filled the cell yet
-      const tweet = article ? fibers(article).map((fiber) => fiber.memoizedProps?.tweet).find(Boolean) : undefined
-      // X shows a quoted post from a blocked or muted account as an article inside the article.
-      // A long-form article, and the posts it embeds, are articles too, and are not that.
-      const READ_VIEW = '[data-testid="twitterArticleReadView"]'
-      const tombstone = article?.querySelector(`article:not(${READ_VIEW}, ${READ_VIEW} article)`) != null
-      const { kinds, quoted } = kindsOf(entryId, tweet, tombstone)
-      cell.dataset.xnote = kinds.join(' ')
-      if (quoted) cell.dataset.xnoteQuote = quoted
+    // Mark each entry with what it is. The style rules in tweaks.ts hide by these marks. X reuses
+    // list items for other entries, so an item is marked again when its entry changes.
+    const source = relaySource()
+    for (const item of document.querySelectorAll<HTMLElement>(TIMELINE_ITEM)) {
+      const entryId = timelineEntry(item)?.entry_id
+      if (!entryId || item.dataset.xnoteEntry === entryId) continue
+      const restId = entryId.match(/^tweet-(\d+)$/)?.[1]
+      const record = restId && source ? source.get(tweetRecordId(restId)) : null
+      if (restId && !record) continue // not in the store yet
+      const retweeted = source && walk(source, record, 'legacy', 'retweeted_status_results', 'result')
+      const quoted = source && walk(source, retweeted ?? record, 'quoted_tweet_results', 'result')
+      const post = record && source ? {
+        retweet: retweeted != null,
+        quotedType: quoted?.__typename,
+        quotedName: walk(source, quoted, 'core', 'user_results', 'result', 'core')?.screen_name,
+      } : null
+      const { kinds, quoted: name } = kindsOf(entryId, post)
+      item.dataset.xnoteEntry = entryId
+      item.dataset.xnote = kinds.join(' ')
+      if (name) item.dataset.xnoteQuote = name
+      else delete item.dataset.xnoteQuote
     }
 
     if (!classic) return
@@ -95,7 +93,7 @@ export function installFilters(store: Store) {
     const lang = pickLang(document.documentElement.lang)
     for (const element of document.querySelectorAll(WORDING)) {
       const whole = element.textContent?.trim() ?? ''
-      if (element.matches(TITLE) && !(whole in WHOLE[lang]) && !WORDS[lang].some(([from]) => whole.replace(from, '') === '')) continue
+      if (element.matches(ALONE) && !(whole in WHOLE[lang]) && !WORDS[lang].some(([from]) => whole.replace(from, '') === '')) continue
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const text = classicWords(node.nodeValue ?? '', lang)

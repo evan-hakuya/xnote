@@ -3,14 +3,15 @@ import { test } from 'node:test'
 import { classicWords, kindsOf } from './filters.ts'
 
 test('names what a timeline entry is', () => {
-  assert.deepEqual(kindsOf('tweet-123', {}, false), { kinds: [], quoted: undefined })
-  assert.deepEqual(kindsOf('tweet-123', { retweeted_status: {} }, false).kinds, ['retweet'])
-  assert.deepEqual(kindsOf('who-to-follow-1-user-2', undefined, false).kinds, ['suggest'])
-  assert.deepEqual(kindsOf('messageprompt-1', undefined, false).kinds, ['prompt'])
-  assert.deepEqual(kindsOf('tweetdetailrelatedtweets-1-tweet-2', {}, false).kinds, ['more'])
-  assert.deepEqual(kindsOf('tweet-1', {}, true).kinds, ['tombstone'])
-  assert.equal(kindsOf('tweet-1', { quoted_status: { user: { screen_name: 'KKong_1p' } } }, false).quoted, 'kkong_1p')
-  assert.equal(kindsOf('tweet-1', { quoted_status: { user: { screen_name: 42 } } }, false).quoted, undefined)
+  assert.deepEqual(kindsOf('tweet-123', { retweet: false }), { kinds: [], quoted: undefined })
+  assert.deepEqual(kindsOf('tweet-123', { retweet: true }).kinds, ['retweet'])
+  assert.deepEqual(kindsOf('who-to-follow-1-user-2', null).kinds, ['suggest'])
+  assert.deepEqual(kindsOf('messageprompt-1', null).kinds, ['prompt'])
+  assert.deepEqual(kindsOf('tweetdetailrelatedtweets-1-tweet-2', null).kinds, ['more'])
+  assert.deepEqual(kindsOf('tweet-1', { retweet: false, quotedType: 'TweetTombstone' }).kinds, ['tombstone'])
+  assert.deepEqual(kindsOf('tweet-1', { retweet: false, quotedType: 'Tweet' }).kinds, [])
+  assert.equal(kindsOf('tweet-1', { retweet: false, quotedName: 'KKong_1p' }).quoted, 'kkong_1p')
+  assert.equal(kindsOf('tweet-1', { retweet: false, quotedName: 42 }).quoted, undefined)
 })
 
 test('puts the old words back', () => {
