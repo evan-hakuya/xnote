@@ -23,12 +23,16 @@ html.xnote-masonry div:has(> ul.xnote-grid) { padding-inline: var(--xnote-gap); 
 ul.xnote-grid { --xnote-column: calc((100% - (var(--xnote-lanes) - 1) * var(--xnote-gap)) / var(--xnote-lanes)); margin-top: var(--xnote-gap) !important; }
 ul.xnote-grid > li[data-index] { width: var(--xnote-column) !important; left: calc(var(--xnote-lane, 0) * (var(--xnote-column) + var(--xnote-gap))) !important; }
 ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px; overflow: hidden; }
-/* In a narrow card the counts under a post run into the next icon. As the row gets narrower drop
-   the numbers that matter least: first the views, then the reposts. The icons always stay.
-   Measured on 79 posts: every count fits in 370px, without the views in 333px. */
+/* A card is narrow, so the action row takes the whole card: it starts under the avatar (40px
+   column + 8px gap, and X's own -8px) unless a thread line runs down there. Each button takes the
+   width its count needs instead of an equal share. */
+ul.xnote-grid div:has(> div > [data-post-avatar]):not(:has(> div > [data-post-avatar] + span)) > div > div > ${ACTIONS} { margin-left: -56px; width: calc(100% + 64px); }
+ul.xnote-grid ${ACTIONS} > div { flex: 0 1 auto; }
+/* If it still runs out of room, drop the numbers that matter least: first the views, then the
+   reposts. The icons always stay. Measured: every count fits in 353px, without the views in 324px. */
 ul.xnote-grid ${ACTIONS} { container-type: inline-size; }
-@container (width < 372px) { ul.xnote-grid ${ACTIONS} ${VIEWS} span[dir] { display: none; } }
-@container (width < 335px) { ul.xnote-grid ${ACTIONS} [data-engagement-action="retweet"] span[dir] { display: none; } }
+@container (width < 358px) { ul.xnote-grid ${ACTIONS} ${VIEWS} span[dir] { display: none; } }
+@container (width < 328px) { ul.xnote-grid ${ACTIONS} [data-engagement-action="retweet"] span[dir] { display: none; } }
 `
 
 type Lanes = { lanes: number; gap: number } | null
