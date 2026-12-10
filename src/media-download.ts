@@ -1,7 +1,7 @@
 import { t } from './i18n.ts'
 import { entityMedia } from './media-preview.ts'
 import { addStyle, onPageChange } from './page.ts'
-import { POST, postId, readPost, relaySource } from './x.ts'
+import { MEDIA_TILE, MENU, MENU_ITEM, menuTrigger, POST, postId, readPost, relaySource } from './x.ts'
 import type { Store } from './settings.ts'
 
 declare const GM_xmlhttpRequest: ((details: {
@@ -547,15 +547,19 @@ export function createMediaToolbox(opts: ToolboxOptions) {
   return { element: root, sync, reset }
 }
 
-function cloneMenuItem(model: Element, cls: string, label: string, icon: string, onClick: () => void) {
+/** A new item for X's menu, made from one of its own: its icon and label replaced. */
+export function cloneMenuItem(model: Element, cls: string, label: string, icon: string, onClick: () => void) {
   const item = model.cloneNode(true) as HTMLElement
-  item.classList.remove('r-1panhkp')
   item.classList.add(cls)
-  item.removeAttribute('data-testid')
+  item.removeAttribute('id')
   const svg = item.querySelector('svg')
-  if (svg) svg.innerHTML = `<g><path d="${icon}"/></g>`
-  const span = item.querySelector('span')
-  if (span) span.textContent = label
+  if (svg) {
+    svg.innerHTML = `<path d="${icon}"/>`
+    svg.removeAttribute('data-icon')
+  }
+  // The icon is in a box of its own; the label is the other child.
+  const text = [...item.children].find((child) => !child.querySelector('svg'))
+  if (text) text.textContent = label
   item.addEventListener('click', (event) => {
     event.stopPropagation()
     onClick()
@@ -570,13 +574,11 @@ export function installMediaDownload(store: Store) {
 
   addEventListener('contextmenu', (e) => {
     if (!store.get().enabled || !(e.target instanceof Element)) return
-    const hit = e.target.closest('[data-testid="tweetPhoto"], [data-testid="videoPlayer"], a[href*="/photo/"]')
+    const hit = e.target.closest(MEDIA_TILE)
     if (!hit) { lastRightClickedMedia = null; return }
-    const group = hit.closest('article, div[role="link"]:has([data-testid="User-Name"])')
-    if (!group) { lastRightClickedMedia = null; return }
-    const data = mediaFromNode(hit) ?? mediaFromNode(group)
+    const data = mediaFromNode(hit)
     if (!data) { lastRightClickedMedia = null; return }
-    const link = hit.closest('a[href]')?.getAttribute('href')
+    const link = hit.getAttribute('href')
     const num = link?.match(/\/(?:photo|video)\/(\d+)(?:[?#]|$)/)?.[1]
     const index = num ? Math.max(0, Math.min(data.items.length - 1, Number(num) - 1)) : 0
     lastRightClickedMedia = { items: data.items, index, ctx: data.ctx }
@@ -584,20 +586,19 @@ export function installMediaDownload(store: Store) {
 
   onPageChange(() => {
     if (!store.get().enabled) return
-    const menu = document.querySelector('[role="menu"]')
+    const menu = document.querySelector(MENU)
     if (!menu) return
 
     // 1. Post ··· menu (both timeline cards and detail overlay)
-    const caret = document.querySelector<HTMLElement>('article [data-testid="caret"][aria-expanded="true"]')
+    const caret = menuTrigger(menu) as HTMLElement | null
     if (caret) {
-      const article = caret.closest('article')
-      const data = article ? mediaFromNode(article) : undefined
+      const data = mediaFromNode(caret)
       if (!data?.items.length) return
-      const items = [...menu.querySelectorAll('[role="menuitem"]:not(.xnote-dl-item):not(.xnote-share-item)')]
+      const items = [...menu.querySelectorAll(`${MENU_ITEM}:not(.xnote-dl-item):not(.xnote-share-item)`)]
       const last = menu.querySelector('.xnote-share-item') ?? items.at(-1)
       const existing = menu.querySelector('.xnote-dl-item')
       if (existing) return void (last && last.nextElementSibling !== existing && last.after(existing))
-      const model = items.find((item) => item.tagName === 'DIV' && item.querySelector('svg path') && item.querySelector('span'))
+      const model = items.find((item) => item.querySelector('svg') && item.querySelector('span'))
       if (!model || !last) return
       const label = data.items.length > 1 ? t('downloadAllMedia') : t('downloadMedia')
       const icon = data.items.length > 1 ? DOWNLOAD_ALL_ICON : DOWNLOAD_ICON

@@ -1,10 +1,10 @@
 import { domToBlob } from 'modern-screenshot'
 import { t, type MessageKey } from './i18n.ts'
+import { cloneMenuItem } from './media-download.ts'
 import { entityMedia } from './media-preview.ts'
 import { addStyle, onPageChange } from './page.ts'
-import { fibers } from './react.ts'
 import type { Store } from './settings.ts'
-import { QUOTE_BOXES } from './tweaks.ts'
+import { ACTIONS, action, COMPOSE, icon, MEDIA_TILE, MENU, MENU_ITEM, menuTrigger, POST, postId, QUOTE, readPost, relaySource, TIMELINE_ITEM, VIEWS } from './x.ts'
 
 // "Share as image": a post's ··· menu opens a window with a copy of the post on the left and its
 // options on the right. The copy is X's own DOM; modern-screenshot turns it into a PNG.
@@ -13,24 +13,22 @@ const WIDTH = 600 // X's single column: the image is this wide, at twice the res
 const PICTURE =
   'M3 5.5C3 4.119 4.119 3 5.5 3h13C19.881 3 21 4.119 21 5.5v13c0 1.381-1.119 2.5-2.5 2.5h-13C4.119 21 3 19.881 3 18.5v-13zM5.5 5c-.276 0-.5.224-.5.5v9.086l3-3 3 3 5-5 3 3V5.5c0-.276-.224-.5-.5-.5h-13zM19 15.414l-3-3-5 5-3-3-3 3V18.5c0 .276.224.5.5.5h13c.276 0 .5-.224.5-.5v-3.086zM9.75 7C8.784 7 8 7.784 8 8.75s.784 1.75 1.75 1.75 1.75-.784 1.75-1.75S10.716 7 9.75 7z'
 const CLOSE = 'M10.59 12 4.54 5.96l1.42-1.42L12 10.59l6.04-6.05 1.42 1.42L13.41 12l6.05 6.04-1.42 1.42L12 13.41l-6.04 6.05-1.42-1.42L10.59 12z'
-const ACTIONS = '[role="group"]:has([data-testid="like"], [data-testid="unlike"])'
-const MEDIA = '[data-testid="tweetPhoto"], [data-testid="videoPlayer"]'
-const QUOTE = 'div[role="link"]'
+const VIDEO_BOX = 'div:has(> video)'
 
 type Toggle = 'shareReply' | 'shareRetweet' | 'shareLike' | 'shareViews' | 'shareBookmark' | 'shareShare'
 // The same selectors as the hide switches in tweaks.ts.
 const BUTTONS: [Toggle, string][] = [
-  ['shareReply', '> div:has(> [data-testid="reply"])'],
-  ['shareRetweet', '> div:has(> :is([data-testid="retweet"], [data-testid="unretweet"]))'],
-  ['shareLike', '> div:has(> :is([data-testid="like"], [data-testid="unlike"]))'],
-  ['shareViews', '> div:has(> a[href$="/analytics"])'],
-  ['shareBookmark', '> div:has(> :is([data-testid="bookmark"], [data-testid="removeBookmark"]))'],
-  ['shareShare', '> div:last-child:not(:has([data-testid]))'],
+  ['shareReply', action('reply')],
+  ['shareRetweet', action('retweet')],
+  ['shareLike', action('like')],
+  ['shareViews', `> div:has(> ${VIEWS})`],
+  ['shareBookmark', action('bookmark')],
+  ['shareShare', action('share')],
 ]
 
 const CSS = `
 html:has(> body > dialog.xnote-share[open]) { overflow: hidden !important; }
-.xnote-share { box-sizing: border-box; width: min(1280px, 92vw); height: 88vh; max-width: none; max-height: none; padding: 0; border: 0;
+.xnote-share { box-sizing: border-box; width: min(1280px, 92vw); height: 88vh; max-width: none; max-height: none; margin: auto; padding: 0; border: 0;
   border-radius: 16px; overflow: hidden; background: var(--xnote-share-bg); color: var(--xnote-share-fg); }
 .xnote-share::backdrop { background: rgb(0 0 0 / 0.55); }
 .xnote-share[open] { display: grid; grid-template-columns: minmax(0, 1fr) 350px; }
@@ -39,7 +37,8 @@ html:has(> body > dialog.xnote-share[open]) { overflow: hidden !important; }
 .xnote-share-scaler { transform-origin: 0 0; }
 .xnote-share-shot { box-sizing: border-box; width: ${WIDTH + 48}px; padding: 24px; background: var(--xnote-share-bg); color: var(--xnote-share-fg); pointer-events: none; }
 .xnote-share-card { overflow: hidden; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 16px; background: var(--xnote-share-bg); }
-.xnote-share-shot [data-testid="caret"], .xnote-share-shot button:has(path[d^="M12.745 20.54l10.97-8.19"]) { visibility: hidden; }
+/* The ··· button, not the Repost button, which opens a menu too. */
+.xnote-share-shot [data-slot="xds-menu-trigger"]:not(${ACTIONS} *), .xnote-share-shot button:has(${icon('icon-logo-grok')}) { visibility: hidden; }
 ${BUTTONS.map(([key, part]) => `.xnote-share-shot.no-${key} ${ACTIONS} ${part}`).join(',\n')} { display: none !important; }
 .xnote-share-grid { display: grid; gap: 2px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); margin-top: 12px; }
 .xnote-share-grid[data-n="2"] { grid-template-columns: 1fr 1fr; }
@@ -54,7 +53,7 @@ ${BUTTONS.map(([key, part]) => `.xnote-share-shot.no-${key} ${ACTIONS} ${part}`)
 .xnote-share-tile { position: relative; min-width: 0; min-height: 0; }
 .xnote-share-grid img, .xnote-share-all img, .xnote-share-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .xnote-share-cover { position: absolute; inset: 0; z-index: 1; background: #000; }
-${QUOTE_BOXES.map((box) => `.xnote-share-shot.no-quote ${box}`).join(',\n')} { display: none !important; }
+.xnote-share-shot.no-quote ${QUOTE}, .xnote-share-shot.no-quote ${POST} div:has(> ${POST}:only-child):not([data-article-part] *) { display: none !important; }
 .xnote-share-badge { position: absolute; left: 12px; bottom: 12px; padding: 0 4px; border-radius: 4px; background: rgb(0 0 0 / 0.77); color: #fff; font: 700 13px/20px TwitterChirp, sans-serif; }
 .xnote-share-side { display: flex; flex-direction: column; gap: 16px; overflow: auto; padding: 16px 20px; font: 15px/20px TwitterChirp, -apple-system, sans-serif; }
 .xnote-share-side header { display: flex; align-items: center; justify-content: space-between; font-size: 20px; font-weight: 800; line-height: 24px; }
@@ -91,15 +90,16 @@ type Entity = Parameters<typeof entityMedia>[0] & {
   video_info?: { duration_millis?: number }
   original_info?: { width?: number; height?: number }
 }
-const tweetOf = (article: Element) => fibers(article).map((fiber) => fiber.memoizedProps?.tweet).find((tweet) => typeof tweet?.permalink === 'string')
+// Inside a post that `post` quotes or embeds, not `post` itself.
+const quoted = (post: Element, node: Element) => node.closest(POST) !== post
 
 // The part of the post that holds its own media: below it, beside it, its row of buttons.
 // A quoted post can share that part, so stop below it.
-function mediaBlock(article: Element) {
-  const first = [...article.querySelectorAll(MEDIA)].find((media) => !media.closest(QUOTE))
+function mediaBlock(post: Element) {
+  const first = [...post.querySelectorAll(MEDIA_TILE)].find((media) => !quoted(post, media))
   let block: HTMLElement | null = null
-  for (let node = first ?? null; node && node !== article; node = node.parentElement) {
-    if (node.querySelector(QUOTE)) return block
+  for (let node = first ?? null; node && node !== post; node = node.parentElement) {
+    if (node.querySelector(POST)) return block
     block = node as HTMLElement
     const parent = node.parentElement
     if (parent && [...parent.children].some((child) => child !== node && child.querySelector(ACTIONS))) return block
@@ -167,19 +167,15 @@ function frames(url: string) {
 }
 
 function open(store: Store, source: HTMLElement) {
-  // In the masonry a thread is one card of several cells; share the posts of that card.
-  const thread: HTMLElement[] = []
-  const joined = (node: Element | null) => node?.classList.contains('xnote-joined') || node?.classList.contains('xnote-reply-hidden')
-  let cell: Element | null = source.closest('.xnote-grid > *')
-  while (cell && joined(cell) && cell.previousElementSibling) cell = cell.previousElementSibling
-  for (let first = true; cell && (first || joined(cell)); cell = cell.nextElementSibling, first = false) {
-    const post = cell.querySelector('article')
-    if (post) thread.push(post)
-  }
+  // A thread is one item of the timeline with several posts; share the posts of that item.
+  const thread = [...(source.closest(TIMELINE_ITEM)?.querySelectorAll<HTMLElement>(`:scope > div > ${POST}`) ?? [])]
   if (!thread.includes(source)) thread.splice(0, thread.length, source)
 
-  const tweet = tweetOf(source)
-  const entities: Entity[] = Array.isArray(tweet?.extended_entities?.media) ? tweet.extended_entities.media : []
+  const id = postId(source)
+  const relay = relaySource()
+  const post = id && relay ? readPost(relay, id) : null
+  const entities: Entity[] = post?.media ?? []
+  const permalink = post ? `/${post.screenName}/status/${post.id}` : '/x/status/post'
   const several = entities.length > 1
   const videoEntity = entities.length === 1 && entities[0]!.type !== 'photo' ? entities[0]! : null
   const videoUrl = videoEntity ? entityMedia(videoEntity)?.url : undefined
@@ -188,7 +184,7 @@ function open(store: Store, source: HTMLElement) {
   let still = videoEntity?.media_url_https ? largePhoto(videoEntity.media_url_https) : ''
 
   const body = getComputedStyle(document.body)
-  const accent = document.querySelector('[data-testid="SideNav_NewTweet_Button"]')
+  const accent = document.querySelector(COMPOSE)
   const dialog = document.createElement('dialog')
   dialog.className = 'xnote-share'
   dialog.setAttribute('aria-label', t('shareAsImage'))
@@ -228,9 +224,8 @@ function open(store: Store, source: HTMLElement) {
     const hideReplies = values.shareHideReplies ? values.shareHideReplies === 'on' : values.hideThreadReplies
     shot.className = ['xnote-share-shot', ...BUTTONS.filter(([key]) => !values[key]).map(([key]) => `no-${key}`), hidesQuote(values) ? 'no-quote' : ''].join(' ')
     const posts = hideReplies ? thread.slice(0, 1) : thread
-    const copies = posts.map((post) => (post === source ? sourceCopy(values, grid) : (post.cloneNode(true) as HTMLElement)))
-    // X's line from the first post's avatar down to its reply.
-    if (posts.length < thread.length) copies[0]!.querySelector('[data-testid="Tweet-User-Avatar"] + div')?.remove()
+    // shortcut: X's line from the first post's avatar down to a hidden reply stays; find its mark if it bothers.
+    const copies = posts.map((one) => (one === source ? sourceCopy(values, grid) : (one.cloneNode(true) as HTMLElement)))
     card.replaceChildren(...copies)
     fit()
   }
@@ -258,9 +253,10 @@ function open(store: Store, source: HTMLElement) {
       }
       block.replaceWith(box)
     }
-    const player = [...copy.querySelectorAll<HTMLElement>('[data-testid="videoPlayer"]')].find((node) => !node.closest(QUOTE))
+    // X's player shows the page's video, which a copy cannot play: the chosen frame covers it.
+    const player = [...copy.querySelectorAll<HTMLElement>(VIDEO_BOX)].find((node) => !quoted(copy, node))
     if (player && videoEntity && still) {
-      if (getComputedStyle(source.querySelector('[data-testid="videoPlayer"]')!).position === 'static') player.style.position = 'relative'
+      if (getComputedStyle(source.querySelector(VIDEO_BOX)!).position === 'static') player.style.position = 'relative'
       player.append(cover(still, badgeOf(videoEntity), 'xnote-share-cover'))
     }
     return copy
@@ -305,11 +301,11 @@ function open(store: Store, source: HTMLElement) {
     check(media, 'shareAllImages', () => values().shareAllImages, (on) => store.set('shareAllImages', on))
     check(media, 'shareAllColumn', () => values().shareAllColumn, (on) => store.set('shareAllColumn', on), () => !values().shareAllImages)
   }
-  const quoted = thread.some((post) => post.querySelector(QUOTE_BOXES[0]!))
-  if (thread.length > 1 || quoted) {
+  const quoting = thread.some((one) => one.querySelector(QUOTE))
+  if (thread.length > 1 || quoting) {
     const box = section('shareContent')
     const values = () => store.get()
-    if (quoted) check(box, 'shareHideQuote', () => hidesQuote(values()), (on) => store.set('shareHideQuote', on ? 'on' : 'off'))
+    if (quoting) check(box, 'shareHideQuote', () => hidesQuote(values()), (on) => store.set('shareHideQuote', on ? 'on' : 'off'))
     if (thread.length > 1) check(box, 'shareHideReplies', () => (values().shareHideReplies ? values().shareHideReplies === 'on' : values().hideThreadReplies), (on) => store.set('shareHideReplies', on ? 'on' : 'off'))
   }
   if (videoEntity?.type === 'video') {
@@ -365,7 +361,7 @@ function open(store: Store, source: HTMLElement) {
   downloadButton.onclick = () => {
     status.textContent = ''
     make().then((blob) => {
-      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fileName(tweet?.permalink ?? '/x/status/post') })
+      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fileName(permalink) })
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 10000)
     }, fail)
@@ -390,30 +386,20 @@ export function installShareImage(store: Store) {
   addStyle(CSS)
   onPageChange(() => {
     if (!store.get().enabled || !store.get().shareImage) return
-    const menu = document.querySelector('[role="menu"]')
-    // The menu belongs to the post whose ··· button X marks as expanded.
-    const caret = document.querySelector<HTMLElement>('article [data-testid="caret"][aria-expanded="true"]')
-    const article = caret?.closest('article')
-    if (!menu || !article) return
-    const items = [...menu.querySelectorAll('[role="menuitem"]:not(.xnote-share-item):not(.xnote-dl-item)')]
+    const menu = document.querySelector(MENU)
+    const caret = menu && (menuTrigger(menu) as HTMLElement | null)
+    const post = caret?.closest<HTMLElement>(POST)
+    if (!menu || !caret || !post) return
+    const items = [...menu.querySelectorAll(`${MENU_ITEM}:not(.xnote-share-item):not(.xnote-dl-item)`)]
     const last = items.at(-1)
     // X can fill the menu after the first render; keep ours at the end.
     const existing = menu.querySelector('.xnote-share-item')
     if (existing) return void (last && last.nextElementSibling !== existing && last.after(existing))
-    // Some items are links; clone a plain one.
-    const model = items.find((item) => item.tagName === 'DIV' && item.querySelector('svg path') && item.querySelector('span'))
+    const model = items.find((item) => item.querySelector('svg'))
     if (!model || !last) return
-    const item = model.cloneNode(true) as HTMLElement
-    item.classList.remove('r-1panhkp')
-    item.classList.add('xnote-share-item')
-    item.removeAttribute('data-testid')
-    item.querySelector('svg')!.innerHTML = `<g><path d="${PICTURE}"/></g>`
-    item.querySelector('span')!.textContent = t('shareAsImage')
-    item.addEventListener('click', (event) => {
-      event.stopPropagation()
-      caret!.click() // X's own way to close its menu
-      open(store, article)
-    })
-    last.after(item)
+    last.after(cloneMenuItem(model, 'xnote-share-item', t('shareAsImage'), PICTURE, () => {
+      caret.click() // X's own way to close its menu
+      open(store, post)
+    }))
   })
 }

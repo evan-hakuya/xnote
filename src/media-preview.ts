@@ -1,11 +1,9 @@
 import { t } from './i18n.ts'
-import { contextFromPermalink, createMediaToolbox } from './media-download.ts'
+import { createMediaToolbox } from './media-download.ts'
 import { addStyle } from './page.ts'
-import { fibers } from './react.ts'
 import type { Store } from './settings.ts'
+import { MEDIA_TILE, POST, postId, readPost, relaySource } from './x.ts'
 
-const MEDIA = '[data-testid="videoPlayer"], [data-testid="tweetPhoto"], a[href*="/photo/"]'
-const GROUP = 'article, div[role="link"]:has([data-testid="User-Name"])'
 const CSS = `
 html:has(> body > dialog.xnote-media-preview[open]) { overflow:hidden !important; scrollbar-gutter:auto !important; }
 .xnote-media-preview { position:fixed; inset:0; box-sizing:border-box; max-width:none; max-height:none; margin:auto; padding:0; border:0; color:white; }
@@ -39,46 +37,26 @@ export function entityMedia(entity: Entity): Media | undefined {
 }
 
 export function mediaTarget(target: EventTarget | null): Element | null {
-  if (!(target instanceof Element) || !target.closest('main article') || target.closest('#xnote-backdrop')) return null
-  const hit = target.closest(MEDIA)
-  if (!hit) return null
-  return hit.closest('[data-testid="videoPlayer"]') ?? hit.querySelector('[data-testid="videoPlayer"]') ??
-    hit.closest('a[href*="/photo/"]') ?? hit
+  if (!(target instanceof Element) || !target.closest(`main ${POST}`)) return null
+  return target.closest(MEDIA_TILE)
 }
 
+/** The media of the post a tile is in, from X's store, and which one the tile is. */
 function gallery(hit: Element) {
-  const group = hit.closest(GROUP)
-  if (!group) return
-  const tiles = [...new Set([...group.querySelectorAll(MEDIA)].filter(e => e.closest(GROUP) === group).map(mediaTarget))]
-    .filter((e): e is Element => !!e)
-  const tileIndex = tiles.indexOf(hit)
-  if (tileIndex < 0) return
-  const link = hit.closest('a[href]')?.getAttribute('href')
-  const number = link?.match(/\/(?:photo|video)\/(\d+)(?:[?#]|$)/)?.[1]
-  const tweet = fibers(hit).map(f => f.memoizedProps?.tweet).find(t => t?.permalink)
-  const entities = Array.isArray(tweet?.extended_entities?.media) ? tweet.extended_entities.media as Entity[] : undefined
-  const index = number ? Number(number) - 1 : tileIndex
-  if (entities?.[index]) {
-    const items = entities.map(entityMedia)
-    const selected = items[index]
-    if (selected) {
-      const media = items.filter((m): m is Media => !!m)
-      return { media, index: media.indexOf(selected), ctx: contextFromPermalink(tweet.permalink, tweet.created_at) }
-    }
-  }
-  const media: Media[] = []
-  let selected = -1
-  for (const tile of tiles) {
-    const video = tile.querySelector('video')
-    const img = tile.querySelector('img')
-    // The page shows a small photo; the preview asks the CDN for the large one, as X's viewer does.
-    const src = video ? video.currentSrc : (img?.currentSrc || img?.src)?.replace(/([?&]name=)\w+/, '$1large')
-    if (!src?.startsWith('https://')) continue
-    if (tile === hit) selected = media.length
-    media.push({ kind: video ? 'video' : 'photo', url: src, alt: img?.alt ?? '' })
-  }
-  const href = group.querySelector<HTMLAnchorElement>('a[href*="/status/"]')?.getAttribute('href') ?? undefined
-  if (selected >= 0) return { media, index: selected, ctx: contextFromPermalink(href) }
+  const group = hit.closest(POST)
+  const id = postId(hit)
+  const source = relaySource()
+  const post = id && source ? readPost(source, id) : null
+  if (!group || !post) return
+  const tiles = [...group.querySelectorAll(MEDIA_TILE)].filter((tile) => tile.closest(POST) === group)
+  const number = hit.getAttribute('href')?.match(/\/(?:photo|video)\/(\d+)(?:[?#]|$)/)?.[1]
+  const index = number ? Number(number) - 1 : tiles.indexOf(hit)
+  const items = (post.media as Entity[]).map(entityMedia)
+  const selected = items[index]
+  if (!selected) return
+  // The large photo, as X's viewer shows it.
+  const media = items.filter((m): m is Media => !!m).map((m) => (m.kind === 'photo' && !m.url.includes('?') ? { ...m, url: `${m.url}?name=large` } : m))
+  return { media, index: items.filter(Boolean).indexOf(selected), ctx: { authorID: post.screenName, tweetID: post.id, date: post.createdAt } }
 }
 
 export function installMediaPreview(store: Store) {
@@ -198,7 +176,7 @@ export function installMediaPreview(store: Store) {
       dialog = undefined
     }
     dialog = box
-    hit.closest('article')?.querySelectorAll('video').forEach(v => v.pause())
+    hit.closest(POST)?.querySelectorAll('video').forEach(v => v.pause())
     document.body.append(box)
     box.showModal()
     show(0)

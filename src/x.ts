@@ -29,6 +29,8 @@ export type Action = 'reply' | 'retweet' | 'like' | 'bookmark' | 'share' | 'medi
 export const action = (name: Action) => `[data-engagement-action="${name}"]`
 export const VIEWS = 'a[href$="/analytics"]'
 export const ACTIONS = '[role="group"]:has([data-engagement-action="like"])'
+/** A photo or a video of a post: a photo links to the viewer; a video has no mark but its box. */
+export const MEDIA_TILE = 'a[href*="/photo/"][data-engagement-action="media"], div:has(> video)'
 
 /** A long-form article in a post: cover, title, byline and body, in their parent. */
 export function articleOf(post: Element) {
@@ -55,6 +57,13 @@ export function postActions(post: Element) {
 export const MENU_TRIGGER = '[data-slot="xds-menu-trigger"][aria-haspopup="menu"]'
 export const MENU = '[role="menu"][data-slot="xds-menu-content"]'
 export const MENU_ITEM = '[role="menuitem"][data-slot="xds-menu-item"]'
+
+/** The post whose ··· menu `menu` is: the menu names its trigger. */
+export function menuTrigger(menu: Element) {
+  const id = menu.getAttribute('aria-labelledby')
+  const trigger = id ? document.getElementById(id) : null
+  return trigger?.matches(MENU_TRIGGER) && trigger.closest(POST) ? trigger : null
+}
 
 // The timeline
 export const TIMELINE_ITEM = 'main ul > li[data-index]'

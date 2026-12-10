@@ -6,12 +6,6 @@ import { type Action, action, COMPOSE, DOCK, icon, NAV, POST, QUOTE, TIMELINE_IT
 // The general switches. Features follow Control Panel for Twitter (MIT, Jonny Buchanan); the
 // marks are those of X's new front end, from x.ts (see docs/x-web.md).
 const MENU = '[role="menu"]'
-/** A quoted post in a post: its box, and the box above with its top space when nothing else, such as media, shares it. */
-// shortcut: still the old front end's marks, for the share window only; it moves in phase 5.
-export const QUOTE_BOXES = [
-  'div:has(> div[role="link"] [data-testid="User-Name"])',
-  'div[aria-labelledby]:has(> div:only-child > div[role="link"] [data-testid="User-Name"])',
-]
 const hide = (...selectors: string[]) => `${selectors.join(',\n')} { display: none !important; }`
 const navItem = (link: string) => hide(`${NAV} ${link}`, `${MENU} ${link}`)
 const button = (name: Action) => hide(`[role="group"] ${action(name)}`)
@@ -77,7 +71,7 @@ const rules: Partial<Record<Switch, string>> = {
   hideChatDrawer: `${dockItem('icon-chat')} { visibility: hidden; }
 html #xnote-dock { bottom: 12px; }`,
   hideViews: hide(`[role="group"] > div:has(> ${VIEWS})`),
-  hideViewActivity: hide(`${MENU} a[href$="/quotes"]`),
+  hideViewActivity: hide(`${MENU} [role="menuitem"]:has(${icon('icon-feather-scatter-plot')})`),
   // The buttons under a post: in the feed, on a post's page, in the media viewer and in a popup.
   hideReplyButton: button('reply'),
   hideRetweetButton: button('retweet'),

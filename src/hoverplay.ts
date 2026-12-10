@@ -1,7 +1,9 @@
 import type { Store } from './settings.ts'
 import type { installMediaPreview } from './media-preview.ts'
+import { TIMELINE_ITEM } from './x.ts'
 
-const CARD = '.xnote-grid > .xnote-card'
+// A card of the masonry: an item of X's list while the masonry is on.
+const CARD = `html.xnote-masonry ${TIMELINE_ITEM}`
 
 /**
  * In the masonry feed many videos are on screen at once, and X starts whichever is most in
