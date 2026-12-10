@@ -76,10 +76,9 @@ const categories: { title: MessageKey; sections: Section[] }[] = [
     sections: [
       { title: 'subClassic', keys: ['birdLogo', 'premiumCheck'] },
       { title: 'subButtons', keys: ['monochromeFollow'] },
-      { title: 'subText', keys: ['navNormalFont', 'menuNormalFont', 'twemoji'] },
+      { title: 'subText', keys: ['navNormalFont', 'menuNormalFont'] },
     ],
   },
-  { title: 'catOther', sections: [{ title: 'subFeatures', keys: ['bypassAge', 'disableNfl'] }] },
   { title: 'catBackup', sections: [] }, // filled by backup()
 ]
 const limits: Record<KeysOf<number>, [number, number]> = { cardMinWidth: [160, 800], cardGap: [0, 48], hoverPlay: [0, 5000], mediaHoverPreview: [0, 5000] }
@@ -87,21 +86,18 @@ const limits: Record<KeysOf<number>, [number, number]> = { cardMinWidth: [160, 8
 const hints: Partial<Record<keyof Settings, MessageKey>> = {
   enabled: 'enabledHint',
   birdLogo: 'classicHint',
-  mediaGrid: 'reloadHint',
-  twemoji: 'reloadHint',
   hideThreadReplies: 'shareSameHint',
   hideQuotes: 'shareSameHint',
   downloadExternal: 'downloadExternalHint',
   detailOverlay: 'detailOverlayHint',
   wideLayout: 'wideLayoutHint',
   hidePrompts: 'hidePromptsHint',
-  bypassAge: 'bypassAgeHint',
-  disableNfl: 'disableNflHint',
   sheetCollapse: 'sheetCollapseHint',
 }
 
 const CSS = `
 #xnote-panel {
+  margin: auto; /* X's page clears every margin, which takes a modal dialog out of the centre */
   width: min(880px, calc(100vw - 64px));
   height: min(640px, 88vh);
   padding: 0;

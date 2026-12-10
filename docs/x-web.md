@@ -42,6 +42,15 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 | 卡片里的帖子 | 串推卡片是 `li > div > 帖子, 帖子…`；引用帖嵌在帖子里，外层是只装它的 `div` |
 | 探索页 | `main` 里第一条 `[data-top-chrome]` 是搜索框，第二条带 `tablist`，内容在 `section` |
 | 用词 | 发帖按钮 `#sidebar-compose-post`；输入框的「发帖」是没有标记的 `xds-button`，只在整段文字是那个词时替换。个人主页标题下的「6 帖子」没有标记，未处理 |
+| 多图 | 轮播：`div`（flex、横向滚动）里每张一个 slide，slide 带内联 `aspect-ratio`，里面是 `a[data-engagement-action=media] > img`；外层是按第一张比例撑高的盒子。宫格开关把这个 `div` 改成 CSS grid |
+| 视频 | 没有专门标记，`<video>` 的父级 `div` 就是播放框；时间线里视频不自动播放 |
+| 互动栏 | `[role=group]` 里每项是 `div[data-engagement-action]`（书签是 `span`，和分享同在最后一格）；数字是 `span[dir]`。「转帖」是菜单触发器 `xds-menu-trigger` |
+| ··· 菜单项 | `div[role=menuitem]`：图标框 `span > svg[data-icon]` + 文字 `div`；没有链接，按图标识别，如「查看帖子活动」是 `icon-feather-scatter-plot` |
+| 弹窗 | X 的样式把所有元素的 `margin` 清零，`<dialog>` 要自己写 `margin: auto` 才居中 |
+| 右下角浮层 | `[data-slot=xds-dock] > [data-slot=xds-dock-window]`，里面是 `xds-dock-launcher`（Grok、聊天） |
+| 导航栏宽窄 | 导航的 sticky 外框设 `--x-sidebar-expanded`（0 窄 / 1 宽），宽度、文字、发帖按钮都跟着它 |
+| 搜索下拉 | 搜索框是 Base UI combobox；最近搜索和建议在挂到 `body` 末尾的 `[data-slot=xds-combobox-content]` |
+| 时间线请求 | `fetch` POST `/graphql/<id>/HomeTimeline`（为你推荐、置顶列表，列表带 `tag`）和 `HomeLatestTimelineQuery`（正在关注）；回答字段是下划线风格（`entry_id`、`cursor_type`、指令的 `__typename`）。`requestContext` 只有 `launch` 和 `ptr` |
 
 ## 帖子
 

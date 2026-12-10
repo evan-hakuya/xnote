@@ -25,6 +25,8 @@ const PAID_TICK =
 const entry = (kind: string) => `${TIMELINE_ITEM}[data-xnote~="${kind}"]`
 const marked = (kind: string) => hide(entry(kind))
 const BLUE = 'var(--x-btn-brand, #1d9bf0)'
+// The slides of X's carousel of a post's media, when there are several.
+const CAROUSEL = 'div:has(> div > div > div > a[data-engagement-action="media"]):has(> :nth-child(2))'
 
 type Switch = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
 
@@ -120,21 +122,16 @@ svg > use[href="#icon-verified-premium-color"] { display: none; }`,
 ${FOLLOWING} { border-color: transparent !important; background-color: CanvasText !important; color: Canvas !important; }
 ${FOLLOW} { border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas) !important; background-color: transparent !important; color: CanvasText !important; }
 ${FOLLOW}:hover { background-color: color-mix(in srgb, CanvasText 10%, transparent) !important; }`,
-}
-
-// X asks its feature switches before it draws. Answering "off" brings back the older design.
-const flags: Record<string, Switch> = {
-  rweb_media_carousel_enabled: 'mediaGrid', // several images in a grid, not in a carousel
-  responsive_web_native_emojis_enabled: 'twemoji',
-  rweb_age_assurance_flow_enabled: 'bypassAge',
-  responsive_web_nfl_enabled: 'disableNfl',
-}
-
-/** X's feature switches, from the props of its root React element (private, checked). */
-export function featureSwitches(root: object | null | undefined) {
-  const key = root ? Object.keys(root).find((name) => name.startsWith('__reactProps')) : undefined
-  const switches = key ? (root as any)[key]?.children?.props?.children?.props?.contextProviderProps?.featureSwitches : null
-  return typeof switches?.isTrue === 'function' ? (switches as { isTrue(flag: string): boolean; xnote?: true }) : null
+  // Several photos in a grid, as on Twitter, in the box X keeps for its carousel: two side by side,
+  // three with the first in two rows, four in two rows. The carousel's arrows go.
+  mediaGrid: `
+${CAROUSEL} { display: grid !important; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 2px; overflow: hidden !important; border-radius: 16px; }
+${CAROUSEL} > * { width: auto !important; min-width: 0 !important; height: auto !important; aspect-ratio: auto !important; border-radius: 0 !important; }
+${CAROUSEL}:has(> :nth-child(3):last-child) > :first-child { grid-row: span 2; }
+${CAROUSEL} a[data-engagement-action="media"] { height: 100%; }
+${CAROUSEL} :is(img, video) { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+div:has(> ${CAROUSEL}) { margin-inline: 0 !important; }
+div:has(> div > ${CAROUSEL}) > :not(div) { display: none !important; }`,
 }
 
 export function installTweaks(store: Store) {
@@ -148,15 +145,5 @@ export function installTweaks(store: Store) {
     style.textContent = [...on.map((key) => rules[key]), quotes].join('\n')
   })
 
-  onPageChange(() => {
-    document.documentElement.classList.toggle('xnote-explore', location.pathname.startsWith('/explore'))
-    const switches = featureSwitches(document.getElementById('react-root')?.firstElementChild)
-    if (!switches || switches.xnote) return
-    switches.xnote = true
-    const isTrue = switches.isTrue
-    switches.isTrue = (flag) => {
-      const key = flags[flag]
-      return key && store.get().enabled && store.get()[key] ? false : isTrue.call(switches, flag)
-    }
-  })
+  onPageChange(() => document.documentElement.classList.toggle('xnote-explore', location.pathname.startsWith('/explore')))
 }

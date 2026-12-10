@@ -1,7 +1,7 @@
 import { addStyle, onPageChange, queuePageCheck } from './page.ts'
 import { feedKind, type FeedKind } from './route.ts'
 import type { Settings, Store } from './settings.ts'
-import { findVirtualizer, interceptOptions, TIMELINE, type Virtualizer } from './x.ts'
+import { ACTIONS, findVirtualizer, interceptOptions, TIMELINE, type Virtualizer, VIEWS } from './x.ts'
 
 const switchFor = {
   home: 'masonryHome',
@@ -23,6 +23,12 @@ html.xnote-masonry div:has(> ul.xnote-grid) { padding-inline: var(--xnote-gap); 
 ul.xnote-grid { --xnote-column: calc((100% - (var(--xnote-lanes) - 1) * var(--xnote-gap)) / var(--xnote-lanes)); margin-top: var(--xnote-gap) !important; }
 ul.xnote-grid > li[data-index] { width: var(--xnote-column) !important; left: calc(var(--xnote-lane, 0) * (var(--xnote-column) + var(--xnote-gap))) !important; }
 ul.xnote-grid > li > * { border: 1px solid rgb(128 128 128 / 0.28); border-radius: 16px; overflow: hidden; }
+/* In a narrow card the counts under a post run into the next icon. As the row gets narrower drop
+   the numbers that matter least: first the views, then the reposts. The icons always stay.
+   Measured on 79 posts: every count fits in 370px, without the views in 333px. */
+ul.xnote-grid ${ACTIONS} { container-type: inline-size; }
+@container (width < 372px) { ul.xnote-grid ${ACTIONS} ${VIEWS} span[dir] { display: none; } }
+@container (width < 335px) { ul.xnote-grid ${ACTIONS} [data-engagement-action="retweet"] span[dir] { display: none; } }
 `
 
 type Lanes = { lanes: number; gap: number } | null
