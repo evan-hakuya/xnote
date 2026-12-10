@@ -12,8 +12,10 @@ import { installShareImage } from './share-image.ts'
 import { installPageToc } from './toc.ts'
 import { createStore } from './settings.ts'
 import { installTweaks } from './tweaks.ts'
+import { keepRootClasses } from './page.ts'
 
 const store = createStore(localStorage)
+keepRootClasses(() => store.get().enabled)
 // First: X's first timeline request can come as soon as its code runs.
 const resume = installResume(store)
 

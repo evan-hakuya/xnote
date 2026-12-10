@@ -7,6 +7,10 @@
 | 用途 | 标记 |
 |---|---|
 | 识别新版 | `html[data-app-version]`、`html[data-theme="light|dark|dim"]`；脚本 `abs.twimg.com/x-web/…` |
+| `<html>` 的 class | X 的应用启动时会整体重写，冲掉 xnote 加的类；`page.ts` 的 `keepRootClasses` 补回 |
+| 页面宽度 | `body > div` 是居中的盒子（`max-w-[1024px] xl:max-w-[1280px]`），在自己的 class 里定义 `--x-main-column-width:600px`；里面是「导航列 + 内容网格」，内容网格是 `main` 和 `aside`（右侧栏） |
+| 时间线宽度 | 列表外层 `max-w-[var(--x-timeline-max-width,600px)]` |
+| 个人主页横幅 | `main a[href$="/header_photo"] > div`，`aspect-[3/1]` |
 | 主栏 | `main` |
 | 左侧导航 | `nav` 里的 `a[href]`：`/home` `/explore` `/notifications` `/i/connect_people` `/i/chat` `/i/calls` `/i/grok` `/i/history` `/i/jf/creators/studio` `/compose/articles` `/i/premium_sign_up` `/<用户名>`；「更多」是 `button[aria-haspopup=menu]` |
 | 发帖按钮 | `#sidebar-compose-post`（`a[href="/compose/post"]`） |
@@ -32,7 +36,8 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 | 列表 | `main ul:has(> li[data-index])`，`ul` 的 `height` 是总高度 |
 | 条目 | `li[data-index]`，`position:absolute; transform:translateY(…)`，会被回收复用 |
 | 条目数据 | `li` fiber 上一层 props 的 `item`：`entry_id`（`tweet-` `promoted-` `who-to-follow-` `conversationthread-` `home-conversation-` `cursor-` `trend-` …）、`content.__typename` |
-| 虚拟列表 | `li` fiber 向上第 7 层是列表组件，props 有 `items`、`overscan`、`onNearEnd`；它第 40 个 hook 的 state 是 TanStack `Virtualizer`（`options.lanes`、`setOptions`、`measureElement`、`getVirtualItems()` 返回 `{index, lane, start, size}`） |
+| 虚拟列表 | `li` fiber 向上第 7 层是列表组件，props 有 `items`、`overscan`、`onNearEnd`；它第 40 个 hook 的 state 是 TanStack `Virtualizer`（`options.lanes`、`gap`、`laneAssignmentMode`、`setOptions`、`measurementsCache[i].lane`、`getVirtualItems()` 返回 `{index, lane, start, size}`）。xnote 按特征找它，不按序号 |
+| 返回时间线 | X 用 `initialOffset`（离开时的 scrollY）和 `initialMeasurementsCache`（只存一部分条目）恢复；`laneAssignmentMode:"measured"` 时回来会偏，保持 X 默认的 `estimate` |
 
 ## 帖子
 

@@ -21,3 +21,17 @@ export function addStyle(css: string) {
   // <head> may not exist yet at document-start.
   document.documentElement.append(Object.assign(document.createElement('style'), { textContent: css }))
 }
+
+/**
+ * X writes <html>'s whole class when its app starts, which drops every xnote class. While xnote is
+ * on it never removes all of its own at once, so a change that leaves none of them puts them back.
+ */
+export function keepRootClasses(on: () => boolean) {
+  const root = document.documentElement
+  const ours = (value: string | null) => (value ?? '').split(/\s+/).filter((name) => name.startsWith('xnote-'))
+  new MutationObserver((records) => {
+    if (!on() || ours(root.className).length) return
+    const lost = ours(records[0]!.oldValue)
+    if (lost.length) root.classList.add(...lost)
+  }).observe(root, { attributes: true, attributeFilter: ['class'], attributeOldValue: true })
+}

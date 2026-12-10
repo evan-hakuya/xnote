@@ -24,7 +24,28 @@ export const MENU_ITEM = '[role="menuitem"][data-slot="xds-menu-item"]'
 
 // The timeline
 export const TIMELINE_ITEM = 'main ul > li[data-index]'
+export const TIMELINE = 'main ul:has(> li[data-index])'
 export const MEDIA_VIEWER = '[role="dialog"][data-slot="xds-modal-surface"]'
+
+/** The TanStack Virtual instance behind a timeline (private, checked). */
+export type Virtualizer = {
+  options: { lanes?: number; gap?: number; onChange?: (instance: Virtualizer, sync: boolean) => void; [name: string]: unknown }
+  setOptions(options: Virtualizer['options']): void
+  measurementsCache: ({ lane: number } | undefined)[]
+  notify?(sync: boolean): void
+}
+
+/** The Virtualizer of the list an item is in: the state of a hook a few components up. */
+export function findVirtualizer(item: Element): Virtualizer | null {
+  for (const fiber of fibers(item).slice(0, 20)) {
+    for (let hook = fiber.memoizedState, i = 0; hook && typeof hook === 'object' && i < 200; hook = hook.next, i++) {
+      const state = hook.memoizedState
+      if (typeof state?.setOptions === 'function' && typeof state.getVirtualItems === 'function' &&
+          Array.isArray(state.measurementsCache) && state.options) return state
+    }
+  }
+  return null
+}
 
 /** Records of X's Relay store, by id. `__ref` / `__refs` point at other records. */
 export type Source = { get(id: string): Record<string, unknown> | null | undefined }

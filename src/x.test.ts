@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { entityMedia } from './media-preview.ts'
-import { readPost, resolve, type Source, tweetRecordId } from './x.ts'
+import { findVirtualizer, readPost, resolve, type Source, tweetRecordId } from './x.ts'
 import fixture from './x-web.fixture.json' with { type: 'json' }
 
 const records = fixture.records as Record<string, Record<string, unknown>>
@@ -34,4 +34,13 @@ test('returns null for a post it does not have, and skips resolver records', () 
   assert.equal(readPost(source, '1'), null)
   const big = { get: (id: string) => (id === 'a' ? { '$r:x': { huge: true }, __RELAY_RESOLVER__: {}, b: { __ref: 'a' } } : null) }
   assert.deepEqual(Object.keys(resolve(big, 'a', 1)), ['b'])
+})
+
+test('finds the virtualizer in the hooks of a component above a timeline item', () => {
+  const virtualizer = { options: {}, measurementsCache: [], setOptions() {}, getVirtualItems() {} }
+  const hooks = { memoizedState: 1, next: { memoizedState: { current: null }, next: { memoizedState: virtualizer, next: null } } }
+  const list = { memoizedState: hooks, return: null }
+  const item = { '__reactFiber$x': { memoizedState: null, return: { memoizedState: null, return: list } } }
+  assert.equal(findVirtualizer(item as unknown as Element), virtualizer)
+  assert.equal(findVirtualizer({} as Element), null)
 })
