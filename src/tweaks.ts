@@ -97,6 +97,8 @@ ${icon('icon-home-fill')} path { d: path("${BIRD_HOME[0]}"); }
 ${icon('icon-home')} path { d: path("${BIRD_HOME[1]}"); }
 ${COMPOSE} svg path:first-child { d: path("${BIRD_COMPOSE}"); fill-rule: nonzero; clip-rule: nonzero; }
 ${COMPOSE} svg path + path { display: none; }
+/* The bar under the selected tab: X's text colour, Twitter's blue. */
+[data-tab-underline] { background-color: ${BLUE} !important; }
 /* On Twitter, Follow was outlined and Following filled. "html" makes these win over monochromeFollow. */
 html ${FOLLOWING} { border-color: transparent !important; background-color: ${BLUE} !important; color: #fff !important; }
 html ${FOLLOW} { border: 1px solid ${BLUE} !important; background-color: transparent !important; color: ${BLUE} !important; }
