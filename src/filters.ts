@@ -1,8 +1,8 @@
 import { BIRD_ICON, BIRD_ICON_UNREAD } from './classic-assets.ts'
 import { pickLang, type Lang } from './i18n.ts'
-import { onPageChange } from './page.ts'
+import { onPageChange, queuePageCheck } from './page.ts'
 import type { Store } from './settings.ts'
-import { COMPOSE, MENU_ITEM, relaySource, timelineEntry, TIMELINE_ITEM, tweetRecordId, walk } from './x.ts'
+import { COMPOSE, findVirtualizer, MENU_ITEM, relaySource, timelineEntry, TIMELINE_ITEM, tweetRecordId, walk } from './x.ts'
 
 /** What X's store says about the post of an entry. `quotedType` is the typename of the post it quotes. */
 export type PostFacts = { retweet: boolean; quotedType?: string; quotedName?: unknown }
@@ -51,6 +51,7 @@ const WORDING = [COMPOSE, ALONE, 'main [role="tablist"] [role="tab"]', MENU_ITEM
 
 export function installFilters(store: Store) {
   let xIcon: string | undefined // X's own favicon, to put back when the classic style goes off
+  store.subscribe(queuePageCheck) // a switch that hides entries changes their sizes
 
   onPageChange(() => {
     const values = store.get()
@@ -86,6 +87,18 @@ export function installFilters(store: Store) {
       item.dataset.xnote = kinds.join(' ')
       if (name) item.dataset.xnoteQuote = name
       else delete item.dataset.xnoteQuote
+    }
+
+    // X measures an entry when it mounts, so one that a switch hides or shows later keeps its old
+    // space. Hand X the height it has now; a hidden one gets minus the gap, so it takes no gap either.
+    const marked = document.querySelectorAll<HTMLElement>(`${TIMELINE_ITEM}:is([data-xnote]:not([data-xnote=""]), [data-xnote-quote])`)
+    const list = marked[0] && findVirtualizer(marked[0])
+    for (const item of list ? marked : []) {
+      const index = Number(item.dataset.index)
+      const height = Math.round(item.getBoundingClientRect().height)
+      const size = height || -(list!.options.gap ?? 0)
+      const known = list!.measurementsCache[index]?.size
+      if (known !== undefined && known !== size) list!.resizeItem(index, size)
     }
 
     if (!classic) return
