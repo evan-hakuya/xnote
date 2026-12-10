@@ -41,7 +41,7 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 | 条目类型 | `filters.ts` 按 `entry_id` 给 `li` 标 `data-xnote`（会被回收，`data-xnote-entry` 变了就重标）。转帖：Relay 里 `Tweet.legacy.retweeted_status_results` 非空，此时帖子链接指向原帖；引用：`quoted_tweet_results`（`TweetResults`）`.result`；`display:none` 的条目高度量为 0，不留空 |
 | 卡片里的帖子 | 串推卡片是 `li > div > 帖子, 帖子…`；引用帖嵌在帖子里，外层是只装它的 `div` |
 | 探索页 | `main` 里第一条 `[data-top-chrome]` 是搜索框，第二条带 `tablist`，内容在 `section` |
-| 用词 | 发帖按钮 `#sidebar-compose-post`；输入框的「发帖」是没有标记的 `xds-button`，只在整段文字是那个词时替换。个人主页标题下的「6 帖子」没有标记，未处理 |
+| 用词 | 发帖按钮 `#sidebar-compose-post`；输入框的「发帖」是没有标记的 `xds-button`，只在整段文字是那个词时替换。个人主页标题下的「6 帖子」没有标记，按「数字 + 一个词」的叶子 div 识别 |
 | 多图 | 轮播：`div`（flex、横向滚动）里每张一个 slide，slide 带内联 `aspect-ratio`，里面是 `a[data-engagement-action=media] > img`；外层是按第一张比例撑高的盒子。宫格开关把这个 `div` 改成 CSS grid |
 | 视频 | 没有专门标记，`<video>` 的父级 `div` 就是播放框；时间线里视频不自动播放 |
 | 互动栏 | `[role=group]` 里每项是 `div[data-engagement-action]`（书签是 `span`，和分享同在最后一格）；数字是 `span[dir]`。「转帖」是菜单触发器 `xds-menu-trigger` |

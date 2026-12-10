@@ -84,6 +84,7 @@ html #xnote-dock { bottom: 12px; }`,
     `${MENU} a[href="/i/account_analytics"]`,
     'header a[href^="/i/premium_sign_up"]', // "Subscribe" next to the page title
     'aside section:has(a[href^="/i/premium_sign_up"])',
+    '[data-slot="xds-callout"]:has(a[href^="/i/premium_sign_up"])', // "Get verified" on a profile
   ),
   // The sidebar is a column of sections and the footer under the search box.
   hideSidebarContent: hide('aside section', 'aside nav'),

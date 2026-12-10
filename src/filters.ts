@@ -47,7 +47,9 @@ export function classicWords(text: string, lang: Lang) {
 // Where X's own wording is. Never the text of posts, names or anything else a person wrote:
 // a heading or a button can hold a person's name, so those only count when they are one of the words alone.
 const ALONE = 'main :is(h1, h2), button[data-slot="xds-button"]'
-const WORDING = [COMPOSE, ALONE, 'main [role="tablist"] [role="tab"]', MENU_ITEM, '[role="tooltip"]', 'aside h2'].join(',')
+// The count under a profile's name in its sticky bar, "987 posts": it has no mark, so only a number and a word count.
+const COUNT = 'main > div > div > div > div:not(:has(*))'
+const WORDING = [COMPOSE, ALONE, COUNT, 'main [role="tablist"] [role="tab"]', MENU_ITEM, '[role="tooltip"]', 'aside h2'].join(',')
 
 export function installFilters(store: Store) {
   let xIcon: string | undefined // X's own favicon, to put back when the classic style goes off
@@ -107,6 +109,7 @@ export function installFilters(store: Store) {
     for (const element of document.querySelectorAll(WORDING)) {
       const whole = element.textContent?.trim() ?? ''
       if (element.matches(ALONE) && !(whole in WHOLE[lang]) && !WORDS[lang].some(([from]) => whole.replace(from, '') === '')) continue
+      if (element.matches(COUNT) && !/^[\d.,]+\s*[KMB万萬]?\s+\S+$/.test(whole)) continue
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const text = classicWords(node.nodeValue ?? '', lang)
