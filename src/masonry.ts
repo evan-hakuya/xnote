@@ -79,7 +79,7 @@ export function keepLanes(v: Virtualizer, changed: () => void) {
 
 export function installMasonry(store: Store) {
   let broken = false
-  let active: { ul: HTMLElement; set: (next: Lanes) => void; v: Virtualizer; lanes: number; gap: number; width: number } | null = null
+  let active: { ul: HTMLElement; set: (next: Lanes) => void; v: Virtualizer; lanes: number; gap: number } | null = null
   const setters = new WeakMap<Virtualizer, ReturnType<typeof keepLanes>>()
   let queued = false
   let last: Lanes = null // the lanes of the last feed, for the next list X makes
@@ -100,12 +100,6 @@ export function installMasonry(store: Store) {
 
   const fit = () => {
     if (!active) return
-    // Behind xnote's popup X keeps the feed outside <main>, in a box of its 600px: the feed keeps
-    // its width, or X sizes every card again and loses the place when the popup closes.
-    const pinned = active.width > 0 && document.documentElement.classList.contains('xnote-sheet')
-    if (pinned !== !!active.ul.style.width) active.ul.style.width = pinned ? `${active.width}px` : ''
-    if (pinned) return
-    active.width = active.ul.clientWidth
     const { cardMinWidth, cardGap } = store.get()
     // The list's width comes from CSS alone, so this does not change it.
     const lanes = columnsFor(active.ul.clientWidth, cardMinWidth, cardGap)
@@ -124,7 +118,6 @@ export function installMasonry(store: Store) {
     items.disconnect()
     active.set(null)
     active.ul.classList.remove('xnote-grid')
-    active.ul.style.width = ''
     for (const li of active.ul.children as HTMLCollectionOf<HTMLElement>) li.style.removeProperty('--xnote-lane')
     active = null
   }
@@ -158,7 +151,7 @@ export function installMasonry(store: Store) {
     if (!ul || !v) return
     interceptOptions(v, (options) => (masonryHere() ? restoredLanes(options, last) : options))
     if (!setters.has(v)) setters.set(v, keepLanes(v, queuePlace))
-    active = { ul, v, set: setters.get(v)!, lanes: 0, gap: -1, width: 0 }
+    active = { ul, v, set: setters.get(v)!, lanes: 0, gap: -1 }
     ul.classList.add('xnote-grid')
     items.observe(ul, { childList: true, subtree: true, attributeFilter: ['data-index'] })
     resizes.observe(ul)
