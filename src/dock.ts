@@ -2,6 +2,7 @@ import { t } from './i18n.ts'
 import { addStyle, onPageChange } from './page.ts'
 import { feedKind } from './route.ts'
 import type { Store } from './settings.ts'
+import { COMPOSE, NAV, SEARCH_INPUT, SIDEBAR } from './x.ts'
 
 type Resume = { keepsHere(): boolean; clearHere(): Promise<unknown> }
 
@@ -12,7 +13,8 @@ const REFRESH =
 // X's search icon.
 const SEARCH =
   'M10.25 3.75c-3.59 0-6.5 2.91-6.5 6.5s2.91 6.5 6.5 6.5c1.795 0 3.419-.726 4.596-1.904 1.178-1.177 1.904-2.801 1.904-4.596 0-3.59-2.91-6.5-6.5-6.5zm-8.5 6.5c0-4.694 3.806-8.5 8.5-8.5s8.5 3.806 8.5 8.5c0 1.986-.682 3.815-1.824 5.262l4.781 4.781-1.414 1.414-4.781-4.781c-1.447 1.142-3.276 1.824-5.262 1.824-4.694 0-8.5-3.806-8.5-8.5z'
-const SIDEBAR = '[data-testid="sidebarColumn"]'
+// X's dropdown of recent searches and suggestions: a popup at the end of <body>, not in the form.
+const DROPDOWN = '[data-slot="xds-combobox-content"]'
 
 // X's own floating buttons (the chat drawer): 55px, frosted page colour. Measured; round, not X's 16px corners.
 // The tooltip is X's: black at 80%, white 11px text. The dock sits above the chat drawer; tweaks.ts
@@ -44,22 +46,21 @@ html.xnote-spotlight.xnote-spotlight ${SIDEBAR} {
 html.xnote-spotlight.xnote-spotlight ${SIDEBAR} > * { visibility: hidden; }
 html.xnote-spotlight.xnote-spotlight ${SIDEBAR} form[role="search"] {
   visibility: visible; position: fixed !important; top: 15vh; left: 50%; width: min(600px, 90vw); transform: translateX(-50%);
+  background: Canvas; border-radius: 22px; /* X's box is see-through */
 }
-/* The box and X's panel of recent searches below it are one card: the box keeps its round top,
-   the panel continues it with the same round bottom, a line between them. The panel's scroll bar
-   squares its corners, so it is clipped to that shape. */
-html.xnote-spotlight ${SIDEBAR} form[role="search"]:has(.xnote-search-panel) div:has(> div > div > [data-testid="SearchBox_Search_Input_label"]) {
+/* The box and the dropdown below it are one card: the box keeps its round top, the dropdown
+   continues it with the same round bottom, a line between them. Its scroll bar squares its
+   corners, so it is clipped to that shape. */
+html.xnote-spotlight:has(${DROPDOWN}) ${SIDEBAR} form[role="search"],
+html.xnote-spotlight:has(${DROPDOWN}) ${SIDEBAR} [data-slot="xds-combobox-input-group"] {
   border-radius: 22px 22px 0 0 !important; box-shadow: none !important; border-color: transparent !important;
 }
-/* X's panel under the box is a different element for suggestions, recent searches and the empty
-   hint: the script marks whichever it is. */
-html.xnote-spotlight .xnote-search-panel {
-  border-radius: 0 0 22px 22px !important; clip-path: inset(0 round 0 0 22px 22px);
+html.xnote-spotlight ${DROPDOWN} {
+  margin-top: -8px; border-radius: 0 0 22px 22px !important; clip-path: inset(0 round 0 0 22px 22px); box-shadow: none !important; background: Canvas !important;
   border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
-/* X puts the navigation one layer above the main column, which holds the sidebar: lift the main
-   column so that the backdrop covers the navigation too. */
-html.xnote-spotlight main[role="main"] { z-index: 4 !important; }
+/* Its positioner sits below the backdrop otherwise. */
+html.xnote-spotlight :has(> ${DROPDOWN}) { z-index: 1001 !important; }
 /* The buttons are under the backdrop as well: the same dimming, and a click on them closes it. */
 html.xnote-spotlight #xnote-dock { filter: brightness(0.6); pointer-events: none; }
 `
@@ -86,18 +87,17 @@ export function installDock(store: Store, resume: Resume) {
   }
   const search = button(SEARCH, t('search'), () => {
     if (root.classList.contains('xnote-spotlight')) return closeSearch()
-    const input = document.querySelector<HTMLInputElement>(`${SIDEBAR} [data-testid="SearchBox_Search_Input"]`)
+    const input = document.querySelector<HTMLInputElement>(`${SIDEBAR} ${SEARCH_INPUT}`)
     // X shows no sidebar in a narrow window: its Explore page has the search box then.
-    if (!input) return document.querySelector<HTMLElement>('header[role="banner"] a[href="/explore"]')?.click()
+    if (!input) return document.querySelector<HTMLElement>(`${NAV} a[href="/explore"]`)?.click()
     searchPath = location.pathname + location.search
     root.classList.add('xnote-spotlight')
     input.focus()
   })
-  // A click anywhere but the box closes it; X's dropdown is inside the form too. The search button
-  // closes it itself.
+  // A click anywhere but the box and its dropdown closes it. The search button closes it itself.
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null
-    if (!target?.closest(`${SIDEBAR} form[role="search"]`) && !search.contains(target)) closeSearch()
+    if (!target?.closest(`${SIDEBAR} form[role="search"], ${DROPDOWN}`) && !search.contains(target)) closeSearch()
   }, true)
   document.addEventListener('keydown', (event) => event.key === 'Escape' && closeSearch(), true)
   // Only the page moves: X asks for newer posts at the top as it always does, and shows its pill.
@@ -115,14 +115,6 @@ export function installDock(store: Store, resume: Resume) {
     if (!dock.isConnected) document.body.append(dock)
     // A search or a picked suggestion opens another page.
     if (location.pathname + location.search !== searchPath) closeSearch()
-    if (root.classList.contains('xnote-spotlight')) {
-      // The panel is the one positioned element of the form: it floats below the box.
-      const form = document.querySelector(`${SIDEBAR} form[role="search"]`)
-      const panel = [...(form?.querySelectorAll('div') ?? [])].find((div) => getComputedStyle(div).position === 'absolute')
-      const old = document.querySelector('.xnote-search-panel')
-      if (old !== panel) old?.classList.remove('xnote-search-panel')
-      panel?.classList.add('xnote-search-panel')
-    }
     const kind = feedKind(location.pathname)
     const values = store.get()
     search.hidden = !values.dockSearch
@@ -134,7 +126,7 @@ export function installDock(store: Store, resume: Resume) {
     const body = getComputedStyle(document.body)
     dock.style.color = body.color
     dock.style.setProperty('--xnote-dock-bg', `color-mix(in srgb, ${body.backgroundColor} 85%, transparent)`)
-    const accent = document.querySelector('[data-testid="SideNav_NewTweet_Button"]')
+    const accent = document.querySelector(COMPOSE)
     if (accent) dock.style.setProperty('--xnote-accent', getComputedStyle(accent).backgroundColor)
   }
   onPageChange(sync)

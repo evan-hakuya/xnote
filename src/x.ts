@@ -9,6 +9,8 @@ export const MORE = `${NAV} > button[aria-haspopup="menu"]`
 export const COMPOSE = '#sidebar-compose-post'
 export const DOCK = '[data-slot="xds-dock"]'
 export const SEARCH_INPUT = '[data-testid="SearchBox_Search_Input"]'
+/** The right sidebar, beside <main>: the search box, then its sections. */
+export const SIDEBAR = ':has(> main) > aside'
 export const icon = (name: string) => `svg[data-icon="${name}"]`
 
 // Posts

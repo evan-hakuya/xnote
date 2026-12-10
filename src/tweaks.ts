@@ -39,7 +39,8 @@ type Switch = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }
 const PERSON = 'button[data-slot="xds-button"][aria-label*="@"]'
 const FOLLOW = `${PERSON}.bg-btn-primary`
 const FOLLOWING = `${PERSON}[aria-haspopup="dialog"]:not(:hover)`
-const dockItem = (iconName: string) => `${DOCK} [data-slot="xds-dock-item"]:has([data-slot="xds-dock-launcher"] svg[data-icon^="${iconName}"])`
+// A window of the dock: its round frame, with the launcher button in it.
+const dockItem = (iconName: string) => `${DOCK} > [data-slot="xds-dock-window"]:has(> [data-slot="xds-dock-launcher"] svg[data-icon^="${iconName}"])`
 
 const rules: Partial<Record<Switch, string>> = {
   hideGrok: hide(
