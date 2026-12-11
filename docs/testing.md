@@ -24,7 +24,7 @@ What it leaves alone (ADR-0001): it never likes, follows, posts, or picks an ite
 
 A new check goes into `selftest-checks.ts` when it only reads the page, or `selftest-tour.ts` when it clicks. It reuses the selector of the feature it checks, so a check and its feature break together. Click with `press()` where xnote waits for the user's hand: it holds the feed in place until a pointer or key goes down.
 
-On 2026-12-11: 83 passed, none failed, 7 skipped. `hideJobsNav` and `hideMoneyNav` are not offered to the account; `hidePrompts`, `hideMorePosts` and `hideUnavailableQuotes` depend on the posts X serves; the favicon cannot be judged in a tab that the agent drives; `downloadExternal` is below.
+On 2026-12-11: 97 passed, none failed, 10 skipped. `hideJobsNav` and `hideMoneyNav` are not offered to the account; `hidePrompts`, `hideGrokOffers`, `hideMorePosts`, `hideUnavailableQuotes` and `hideSideOther` depend on what X serves; the masonry of Search hides the sidebar, so `hideSideFilters` needs `masonrySearch` off; the favicon cannot be judged in a tab that the agent drives; `downloadExternal` is below.
 
 ## 3. By hand
 

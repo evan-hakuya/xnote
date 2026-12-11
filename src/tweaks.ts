@@ -1,7 +1,7 @@
 import { BIRD_COMPOSE } from './classic-assets.ts'
 import { onPageChange } from './page.ts'
 import type { Settings, Store } from './settings.ts'
-import { type Action, action, COMPOSE, DOCK, icon, NAV, POST, QUOTE, TIMELINE_ITEM, VIEWS } from './x.ts'
+import { type Action, action, COMPOSE, DOCK, icon, NAV, POST, QUOTE, SIDEBAR, TIMELINE_ITEM, VIEWS } from './x.ts'
 
 // The general switches. Features follow Control Panel for Twitter (MIT, Jonny Buchanan); the
 // marks are those of X's new front end, from x.ts (see docs/x-web.md).
@@ -37,19 +37,32 @@ export const FOLLOW = `${PERSON}.bg-btn-primary`
 const FOLLOWING = `${PERSON}[aria-haspopup="dialog"]:not(:hover)`
 // A window of the dock: its round frame, with the launcher button in it.
 const dockItem = (iconName: string) => `${DOCK} > [data-slot="xds-dock-window"]:has(> [data-slot="xds-dock-launcher"] svg[data-icon^="${iconName}"])`
+const GROK_BUTTON = `button:has(${icon('icon-logo-grok')}, ${icon('icon-logo-grok-fill')})`
+// The row of tools under the box to write a post: photos, GIFs, "Generate image" and so on.
+const COMPOSER_TOOLS = '[data-truncated-list]'
+
+// The sidebar is a column: the search box, sections, and the footer. Each section by what it links to.
+const SIDE_PREMIUM = ':has(a[href^="/i/premium_sign_up"])'
+const SIDE_TRENDS = ':has(a[href*="src=trend_click"])'
+const SIDE_PEOPLE = `:has(${PERSON})`
+const SIDE_FILTERS = ':has(a[href^="/search-advanced"])'
+
+// Explore: the tabs under the search box, then a list of trends, people and other entries.
+const EXPLORE_ITEM = `html.xnote-explore ${TIMELINE_ITEM}`
+const exploreTab = (name: string) => hide(`html.xnote-explore main [role="tab"][href="/explore/tabs/${name}"]`)
 
 const rules: Partial<Record<Switch, string>> = {
-  hideGrok: hide(
-    `${NAV} a[href="/i/grok"]`,
-    `${MENU} a[href="/i/grok"]`,
-    dockItem('icon-logo-grok'),
-    // Any button with the Grok mark: "Explain this post", "Generate image" and the like.
-    `button:has(${icon('icon-logo-grok')}, ${icon('icon-logo-grok-fill')})`,
+  hideGrokNav: navItem('a[href="/i/grok"]'),
+  hideGrokDock: hide(dockItem('icon-logo-grok')),
+  // "Explain this post", and the same mark on a profile and its hover card.
+  hideGrokExplain: hide(`${GROK_BUTTON}:not(${DOCK} *, ${COMPOSER_TOOLS} *)`),
+  hideGrokImagine: hide(
+    `${COMPOSER_TOOLS} ${GROK_BUTTON}`,
     // "Edit image" on a photo, in menus and in the media viewer: every link that goes to Grok Imagine.
     'a:is([href^="/i/imagine"], [href^="https://grok.com/imagine"], [href^="/i/grok-redirect"])',
-    // Grok Bot offers in the timeline, such as holiday shopping: a prompt whose button goes to a Grok page.
-    `${entry('prompt')}:has(a[href*="grok"])`,
   ),
+  // Grok Bot offers in the timeline, such as holiday shopping: a prompt whose button goes to a Grok page.
+  hideGrokOffers: hide(`${entry('prompt')}:has(a[href*="grok"])`),
   hidePremiumNav: navItem('a[href^="/i/premium_sign_up"]'),
   hideConnectNav: navItem('a:is([href$="/i/connect_people"], [href$="/i/follow_people"])'),
   hideCreatorStudioNav: navItem('a[href$="/creators/studio"]'),
@@ -82,11 +95,16 @@ const rules: Partial<Record<Switch, string>> = {
   hideUpsells: hide(
     `${MENU} a[href="/i/account_analytics"]`,
     'header a[href^="/i/premium_sign_up"]', // "Subscribe" next to the page title
-    'aside section:has(a[href^="/i/premium_sign_up"])',
+    `aside section${SIDE_PREMIUM}`,
     '[data-slot="xds-callout"]:has(a[href^="/i/premium_sign_up"])', // "Get verified" on a profile
   ),
-  // The sidebar is a column of sections and the footer under the search box.
-  hideSidebarContent: hide('aside section', 'aside nav'),
+  // Not while the search popup of dock.ts borrows the box.
+  hideSideSearch: hide(`html:not(.xnote-spotlight) ${SIDEBAR} div:has(> section, > nav) > div:has(form[role="search"])`),
+  hideSideTrends: hide(`aside section${SIDE_TRENDS}`),
+  hideSidePeople: hide(`aside section${SIDE_PEOPLE}`),
+  hideSideFilters: hide(`aside section${SIDE_FILTERS}`),
+  hideSideFooter: hide('aside nav'),
+  hideSideOther: hide(`aside section:not(${SIDE_PREMIUM}, ${SIDE_TRENDS}, ${SIDE_PEOPLE}, ${SIDE_FILTERS})`),
   // The words, the page title and the favicon of the classic style are in filters.ts.
   // X's buttons take their colours from its design tokens: the primary one becomes its own brand blue.
   birdLogo: `
@@ -121,8 +139,13 @@ svg > use[href="#icon-verified-premium-color"] { display: none; }`,
   hideQuotes: hide(`${QUOTE}:not(.xnote-share *)`, `${POST} div:has(> ${POST}:only-child):not([data-article-part] *, .xnote-share *)`),
   // In a thread card of the masonry, the posts after the first.
   hideThreadReplies: hide(`html.xnote-masonry ${TIMELINE_ITEM} > div > ${POST} ~ ${POST}`),
-  // The tabs and the content of Explore, which leaves the search box in the first bar.
-  hideExplore: hide('html.xnote-explore main [data-top-chrome]:has([role="tablist"])', 'html.xnote-explore main section'),
+  hideExploreTabTrending: exploreTab('trending'),
+  hideExploreTabNews: exploreTab('news'),
+  hideExploreTabSports: exploreTab('sports'),
+  hideExploreTabEntertainment: exploreTab('entertainment'),
+  hideExploreTrends: hide(`${EXPLORE_ITEM}[data-xnote~="trend"]`),
+  hideExplorePeople: hide(`${EXPLORE_ITEM}[data-xnote~="suggest"]`),
+  hideExploreOther: hide(`${EXPLORE_ITEM}:not([data-xnote~="trend"], [data-xnote~="suggest"])`),
   // The labels get the page's base font size and the normal weight; the xnote entry is a copy, so it too.
   navNormalFont: `${NAV} span[data-label] { font-size: 1rem !important; font-weight: normal !important; }`,
   menuNormalFont: '[data-slot="xds-menu-item"] { font-weight: normal !important; }',
@@ -142,6 +165,13 @@ div:has(> ${CAROUSEL}) { margin-inline: 0 !important; }
 div:has(> div > ${CAROUSEL}) > :not(div) { display: none !important; }`,
 }
 
+// When every part is hidden, what held them goes too: a lone tab, and a list that would keep
+// asking for more entries because none takes any space.
+const together: [Switch[], string][] = [
+  [['hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment'], hide('html.xnote-explore main [data-top-chrome]:has([role="tablist"])')],
+  [['hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'], hide('html.xnote-explore main:not(dialog *) section')], // the settings window has a <main> too
+]
+
 /** The switches that only hide things, with what each hides: for the self-check. */
 export function hideSelectors() {
   const found: Partial<Record<Switch, string[]>> = {}
@@ -160,7 +190,8 @@ export function installTweaks(store: Store) {
     // Account names are letters, digits and "_", so they are safe inside a selector.
     const muted = values.enabled ? values.mutedQuotes.toLowerCase().split(/[\s,@]+/).filter((name) => /^\w+$/.test(name)) : []
     const quotes = muted.length ? hide(...muted.map((name) => `${TIMELINE_ITEM}[data-xnote-quote="${name}"]`)) : ''
-    style.textContent = [...on.map((key) => rules[key]), quotes].join('\n')
+    const whole = together.filter(([keys]) => keys.every((key) => on.includes(key))).map(([, css]) => css)
+    style.textContent = [...on.map((key) => rules[key]), ...whole, quotes].join('\n')
   })
 
   onPageChange(() => document.documentElement.classList.toggle('xnote-explore', location.pathname.startsWith('/explore')))

@@ -21,7 +21,11 @@ export const defaults = {
   wideLayout: false,
   // General switches. The defaults are the values the owner had in Control Panel for Twitter,
   // except the navigation items: those stay visible until the user hides them.
-  hideGrok: false,
+  hideGrokNav: false,
+  hideGrokDock: false,
+  hideGrokExplain: false,
+  hideGrokImagine: false,
+  hideGrokOffers: false,
   hidePremiumNav: false,
   hideConnectNav: false,
   hideCreatorStudioNav: false,
@@ -65,14 +69,25 @@ export const defaults = {
   shareHideQuote: '', // '', 'on' or 'off': '' follows hideQuotes
   articleTocPinned: false, // the contents of an article on the cover stay open; set by its pin
   hideUpsells: true,
-  hideSidebarContent: true,
+  hideSideSearch: false,
+  hideSideTrends: true,
+  hideSidePeople: true,
+  hideSideFilters: true,
+  hideSideFooter: true,
+  hideSideOther: true,
   birdLogo: true,
   mediaGrid: true,
   navNormalFont: true,
   menuNormalFont: true,
   monochromeFollow: true,
   premiumCheck: true,
-  hideExplore: true,
+  hideExploreTabTrending: true,
+  hideExploreTabNews: true,
+  hideExploreTabSports: true,
+  hideExploreTabEntertainment: true,
+  hideExploreTrends: true,
+  hideExplorePeople: true,
+  hideExploreOther: true,
   hideRetweets: true,
   hideSuggested: true,
   hidePrompts: true,
@@ -87,10 +102,22 @@ export type Store = ReturnType<typeof createStore>
 
 const KEY = 'xnote:settings'
 
+/** Every part of Grok that has a switch; "Hide Grok" in the settings window sets them all at once. */
+export const GROK = ['hideGrokNav', 'hideGrokDock', 'hideGrokExplain', 'hideGrokImagine', 'hideGrokOffers'] as const
+// Switches of v0.5 and before that became several: their stored value goes to each of the new ones.
+const SPLIT: Record<string, readonly (keyof Settings)[]> = {
+  hideGrok: GROK,
+  hideSidebarContent: ['hideSideTrends', 'hideSidePeople', 'hideSideFilters', 'hideSideFooter', 'hideSideOther'],
+  hideExplore: ['hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment', 'hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'],
+}
+
 /** The settings in `stored`, with defaults for the rest; and how many of them it held. */
 function pick(stored: any) {
   const values: Record<string, unknown> = { ...defaults }
   let found = 0
+  for (const [old, keys] of Object.entries(SPLIT)) {
+    if (typeof stored?.[old] === 'boolean') stored = { ...Object.fromEntries(keys.map((key) => [key, stored[old]])), ...stored }
+  }
   for (const [key, fallback] of Object.entries(defaults)) {
     if (typeof stored?.[key] !== typeof fallback) continue
     values[key] = stored[key]
@@ -130,6 +157,10 @@ export function createStore(storage: Pick<Storage, 'getItem' | 'setItem'>) {
     },
     set<K extends keyof Settings>(key: K, value: Settings[K]) {
       values[key] = value
+      save()
+    },
+    setAll(changes: Partial<Settings>) {
+      Object.assign(values, changes)
       save()
     },
     /** Replaces every setting with exported ones; throws, changing nothing, unless the text holds some. Returns how many it held. */

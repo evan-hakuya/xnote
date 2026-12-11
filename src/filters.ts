@@ -16,6 +16,7 @@ export function kindsOf(entryId: string, post: PostFacts | null) {
   if (/who-to-(follow|subscribe)|community-to-join|suggest/i.test(entryId)) kinds.push('suggest')
   if (/messageprompt|inlineprompt|relevanceprompt/i.test(entryId)) kinds.push('prompt')
   if (/tweetdetailrelatedtweets/i.test(entryId)) kinds.push('more')
+  if (/^trends?-|^frame-.*trending/i.test(entryId)) kinds.push('trend') // on Explore
   if (post?.retweet) kinds.push('retweet')
   // shortcut: the typenames of a quote X will not show are a guess from the old API; check them when one turns up.
   if (/Tombstone|Unavailable/.test(post?.quotedType ?? '')) kinds.push('tombstone')
@@ -108,7 +109,7 @@ export function installFilters(store: Store) {
 
     // X measures an entry when it mounts, so one that a switch hides or shows later keeps its old
     // space. Hand X the height it has now; a hidden one gets minus the gap, so it takes no gap either.
-    const marked = document.querySelectorAll<HTMLElement>(`${TIMELINE_ITEM}:is([data-xnote]:not([data-xnote=""]), [data-xnote-quote])`)
+    const marked = document.querySelectorAll<HTMLElement>(`${TIMELINE_ITEM}:is([data-xnote]:not([data-xnote=""]), [data-xnote-quote]), html.xnote-explore ${TIMELINE_ITEM}`)
     const list = marked[0] && findVirtualizer(marked[0])
     for (const item of list ? marked : []) {
       const index = Number(item.dataset.index)

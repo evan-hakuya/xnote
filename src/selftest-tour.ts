@@ -2,7 +2,7 @@ import { FOLLOW } from './tweaks.ts'
 import { isMediaLayer } from './route.ts'
 import type { Check, Outcome, Switch } from './selftest.ts'
 import { all, label, shown } from './selftest-checks.ts'
-import type { Store } from './settings.ts'
+import { GROK, type Store } from './settings.ts'
 import { BUTTONS } from './share-image.ts'
 import { ACTIONS, FOCAL, findRouter, MEDIA_TILE, MEDIA_VIEWER, MENU, MENU_ITEM, MENU_TRIGGER, MORE, POST, postText, QUOTE, SIDEBAR, TIMELINE_ITEM } from './x.ts'
 
@@ -340,6 +340,11 @@ export function interactions(store: Store): Check[] {
           const toggle = dialog.querySelector('input[type="checkbox"]')
           if (!toggle || getComputedStyle(toggle).width !== '34px') return "the switches are not X's"
           if ([...dialog.querySelectorAll('nav button')].some((tab) => !tab.querySelector('svg path'))) return 'a category has no icon'
+          const grok = dialog.querySelector<HTMLInputElement>('.xnote-grok input')!
+          for (const on of [!grok.checked, grok.checked]) {
+            grok.click()
+            if (GROK.some((key) => store.get()[key] !== on)) return '"Hide all of Grok" did not set its switches'
+          }
           // A page behind a › row: it opens with its title and a back button, and back returns.
           const drill = [...dialog.querySelectorAll<HTMLElement>('main .xnote-drill')].find((row) => row.offsetHeight > 0)
           if (!drill) return null

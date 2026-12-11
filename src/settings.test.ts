@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createStore, defaults } from './settings.ts'
+import { createStore, defaults, GROK } from './settings.ts'
 
 function fakeStorage(initial?: string) {
   const data = new Map<string, string>()
@@ -46,4 +46,17 @@ test('imports exported settings and rejects anything else', () => {
   assert.equal(createStore(storage).get().cardMinWidth, 300)
   for (const bad of ['{not json', 'null', '[]', '{"other":1}']) assert.throws(() => store.load(bad))
   assert.equal(store.get().cardMinWidth, 300) // unchanged after a rejected import
+})
+
+test('a switch that became several passes its old value on, once', () => {
+  const storage = fakeStorage('{"hideGrok":true,"hideExplore":false,"hideSidebarContent":false}')
+  const store = createStore(storage)
+  assert.ok(GROK.every((key) => store.get()[key]))
+  assert.equal(store.get().hideExploreTrends, false)
+  assert.equal(store.get().hideSideFooter, false)
+  store.set('hideGrokNav', false)
+  assert.equal(createStore(storage).get().hideGrokNav, false)
+  assert.equal(createStore(storage).get().hideGrokDock, true)
+  // A choice already made for one part stays.
+  assert.equal(createStore(fakeStorage('{"hideGrok":true,"hideGrokNav":false}')).get().hideGrokNav, false)
 })

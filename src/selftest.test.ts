@@ -11,21 +11,21 @@ const memory = () => {
 test('a switch is checked off and on whatever the user set, and set back without saving', async () => {
   const storage = memory()
   const store = createStore(storage)
-  store.set('hideGrok', false)
+  store.set('hideGrokNav', false)
   const saved = storage.data.get('xnote:settings')
   const seen: boolean[] = []
   const results = await runChecks([
     { name: 'mark', run: () => null },
     { name: 'gone', run: () => 'not found: x' },
     { name: 'elsewhere', when: (path) => path === '/explore', run: () => 'never runs' },
-    { name: 'grok', switch: 'hideGrok', run: () => (seen.push(store.get().hideGrok), null) },
+    { name: 'grok', switch: 'hideGrokNav', run: () => (seen.push(store.get().hideGrokNav), null) },
     { name: 'broken', switch: 'hideViews', run: (on) => (on ? 'still shown' : null) },
     { name: 'absent', switch: 'hideLikeButton', run: () => 'skip' },
     { name: 'half', switch: 'hideShareButton', run: (on) => (on ? null : 'skip: hidden here by something else') },
     { name: 'throws', run: () => { throw new Error('boom') } },
   ], store, '/home')
   assert.deepEqual(seen, [false, true])
-  assert.equal(store.get().hideGrok, false, 'set back')
+  assert.equal(store.get().hideGrokNav, false, 'set back')
   assert.equal(storage.data.get('xnote:settings'), saved, 'never saved')
   const by = Object.fromEntries(results.map((r) => [r.name, r]))
   assert.equal(by.mark!.result, 'pass')
@@ -40,9 +40,9 @@ test('a switch is checked off and on whatever the user set, and set back without
 })
 
 test('names the switches that nothing covers', () => {
-  const row = coverage([{ name: 'grok', switch: 'hideGrok', run: () => null }, { name: 'pin', covers: 'articleTocPinned', run: () => null }], ['downloadExternal'])
+  const row = coverage([{ name: 'grok', switch: 'hideGrokNav', run: () => null }, { name: 'pin', covers: 'articleTocPinned', run: () => null }], ['downloadExternal'])
   assert.equal(row.result, 'fail')
-  assert.doesNotMatch(row.note, /hideGrok|articleTocPinned|downloadExternal/)
+  assert.doesNotMatch(row.note, /hideGrokNav|articleTocPinned|downloadExternal/)
   assert.match(row.note, /birdLogo/)
   const rest = Object.keys(defaults).filter((key) => typeof defaults[key as keyof typeof defaults] === 'boolean')
   assert.equal(coverage([], rest as never).result, 'pass')

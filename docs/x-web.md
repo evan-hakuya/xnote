@@ -17,7 +17,7 @@
 | 图标 | `svg[data-icon]`，如 `icon-logo-x`、`icon-logo-grok`、`icon-verified-premium`、`icon-home` / `icon-home-fill`（选中） |
 | 认证标记 | `[aria-haspopup=dialog]` 内的 `svg`，蓝标是 `icon-verified-*` |
 | 右侧栏搜索 | `[data-testid="SearchBox_Search_Input"]`（新版仅存的两个 testid 之一） |
-| 右侧栏内容 | `aside` 里搜索框下面并列的 `section`（Premium 推广、趋势、推荐关注）和页脚 `nav` |
+| 右侧栏内容 | `aside` 里搜索框下面并列的 `section` 和页脚 `nav`。`section` 没有标记，按里面的链接识别：Premium 推广 `/i/premium_sign_up`、趋势 `src=trend_click`、搜索筛选 `/search-advanced`；推荐关注、你可能会喜欢、相关用户都含关注按钮 |
 | 页头「订阅」 | `header a[href^="/i/premium_sign_up"]` |
 | 底部抽屉（Grok、聊天） | `[data-slot="xds-dock"]`、`xds-dock-item` |
 | 抽屉里的某一项 | `xds-dock-item` 里 `[data-slot="xds-dock-launcher"]` 的图标：`icon-logo-grok`、`icon-chat` |
@@ -40,7 +40,8 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 | 返回时间线 | X 用 `initialOffset`（离开时的 scrollY）和 `initialMeasurementsCache`（只存一部分条目）恢复；`laneAssignmentMode:"measured"` 时回来会偏，保持 X 默认的 `estimate` |
 | 条目类型 | `filters.ts` 按 `entry_id` 给 `li` 标 `data-xnote`（会被回收，`data-xnote-entry` 变了就重标）。转帖：Relay 里 `Tweet.legacy.retweeted_status_results` 非空，此时帖子链接指向原帖；引用：`quoted_tweet_results`（`TweetResults`）`.result`；`display:none` 的条目高度量为 0，不留空 |
 | 卡片里的帖子 | 串推卡片是 `li > div > 帖子, 帖子…`；引用帖嵌在帖子里，外层是只装它的 `div` |
-| 探索页 | `main` 里第一条 `[data-top-chrome]` 是搜索框，第二条带 `tablist`，内容在 `section` |
+| 探索页 | `main` 里第一条 `[data-top-chrome]` 是搜索框，第二条带 `tablist`，标签是 `a[role=tab][href="/explore/tabs/<for_you、trending、news、sports、entertainment>"]`；内容在 `section`，条目是 `trend-…`、`trends-…`、`frame-…Trending…`、`who-to-follow-…`。2026-12-11 这个账号的新闻、体育、娱乐都是空的 |
+| 发帖框工具条 | `[data-truncated-list]`，里面有「生成图片」（Grok 图标） |
 | 用词 | 发帖按钮 `#sidebar-compose-post`；输入框的「发帖」是没有标记的 `xds-button`，只在整段文字是那个词时替换。个人主页标题下的「6 帖子」没有标记，按「数字 + 一个词」的叶子 div 识别 |
 | 多图 | 轮播：`div`（flex、横向滚动）里每张一个 slide，slide 带内联 `aspect-ratio`，里面是 `a[data-engagement-action=media] > img`；外层是按第一张比例撑高的盒子。宫格开关把这个 `div` 改成 CSS grid |
 | 视频 | 没有专门标记，`<video>` 的父级 `div` 就是播放框；时间线里视频不自动播放 |

@@ -7,6 +7,7 @@ test('names what a timeline entry is', () => {
   assert.deepEqual(kindsOf('tweet-123', { retweet: true }).kinds, ['retweet'])
   assert.deepEqual(kindsOf('who-to-follow-1-user-2', null).kinds, ['suggest'])
   assert.deepEqual(kindsOf('messageprompt-1', null).kinds, ['prompt'])
+  assert.deepEqual(['trend-Cats', 'trends-21', 'frame-JetfuelGlobalTrendingEntryPoint'].map((id) => kindsOf(id, null).kinds[0]), ['trend', 'trend', 'trend'])
   assert.deepEqual(kindsOf('tweetdetailrelatedtweets-1-tweet-2', null).kinds, ['more'])
   assert.deepEqual(kindsOf('tweet-1', { retweet: false, quotedType: 'TweetTombstone' }).kinds, ['tombstone'])
   assert.deepEqual(kindsOf('tweet-1', { retweet: false, quotedType: 'Tweet' }).kinds, [])

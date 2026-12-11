@@ -1,7 +1,7 @@
 import { t, type MessageKey } from './i18n.ts'
 import { onPageChange } from './page.ts'
 import type { ResumeSwitch } from './resume.ts'
-import { defaults, type Settings, type Store } from './settings.ts'
+import { defaults, GROK, type Settings, type Store } from './settings.ts'
 import { MORE } from './x.ts'
 import { xIcon, type XIcon } from './x-icons.ts'
 
@@ -37,7 +37,7 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
     icon: 'icon-timeline',
     sections: [
       { title: 'subResume', keys: ['resumeForYou', 'resumeFollowing', 'resumeLists'] },
-      { title: 'subEntries', page: true, keys: ['hideRetweets', 'hideSuggested', 'hidePrompts', 'hideMorePosts', 'hideUnavailableQuotes', 'mutedQuotes'] },
+      { title: 'subEntries', page: true, keys: ['hideRetweets', 'hideSuggested', 'hidePrompts', 'hideGrokOffers', 'hideMorePosts', 'hideUnavailableQuotes', 'mutedQuotes'] },
       { title: 'subCardContent', keys: ['hideThreadReplies', 'hideQuotes'] },
     ],
   },
@@ -47,7 +47,7 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
     sections: [
       { title: 'subPopup', keys: ['detailOverlay', 'sheetCollapse'] },
       { title: 'subActions', page: true, keys: ['hideReplyButton', 'hideRetweetButton', 'hideLikeButton', 'hideViews', 'hideBookmarkButton', 'hideShareButton'] },
-      { title: 'subPostMenu', keys: ['hideViewActivity', 'shareImage'] },
+      { title: 'subPostMenu', keys: ['hideGrokExplain', 'hideViewActivity', 'shareImage'] },
     ],
   },
   {
@@ -56,6 +56,7 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
     sections: [
       { title: 'subMedia', keys: ['mediaGrid'] },
       { title: 'subMediaZoom', keys: ['mediaCtrlPreview', 'mediaHoverPreview', 'hoverPlay'] },
+      { title: 'subButtons', keys: ['hideGrokImagine'] },
       { title: 'subDownload', keys: ['downloadExternal', 'downloadNameTemplate'] },
     ],
   },
@@ -67,7 +68,7 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
       {
         title: 'subNavMain',
         page: true,
-        keys: ['hideExploreNav', 'hideNotificationsNav', 'hideConnectNav', 'hideMessagesNav', 'hideCallsNav', 'hideHistoryNav', 'hideCreatorStudioNav', 'hideArticlesNav', 'hidePremiumNav', 'hideProfileNav', 'hideXnoteNav'],
+        keys: ['hideExploreNav', 'hideNotificationsNav', 'hideConnectNav', 'hideMessagesNav', 'hideCallsNav', 'hideGrokNav', 'hideHistoryNav', 'hideCreatorStudioNav', 'hideArticlesNav', 'hidePremiumNav', 'hideProfileNav', 'hideXnoteNav'],
       },
       // Jobs and Money were not on the page to look at; they close the menu.
       {
@@ -75,11 +76,16 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
         page: true,
         keys: ['hideListsNav', 'hideCommunitiesNav', 'hideBusinessNav', 'hideAdsNav', 'hideSpacesNav', 'hideJobsNav', 'hideMoneyNav'],
       },
-      { title: 'subPageParts', keys: ['hideSidebarContent', 'hideExplore', 'hideChatDrawer'] },
-      { title: 'subDock', keys: ['dockSearch', 'dockTop', 'dockRefresh'] },
+      { title: 'subSidebar', page: true, keys: ['hideSideSearch', 'hideSideTrends', 'hideSidePeople', 'hideSideFilters', 'hideSideFooter', 'hideSideOther'] },
+      {
+        title: 'subExplore',
+        page: true,
+        keys: ['hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment', 'hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'],
+      },
+      { title: 'subDock', page: true, keys: ['dockSearch', 'dockTop', 'dockRefresh', 'hideGrokDock', 'hideChatDrawer'] },
     ],
   },
-  { title: 'catPromo', icon: 'icon-megaphone', sections: [{ keys: ['hideGrok', 'hideUpsells'] }] },
+  { title: 'catPromo', icon: 'icon-megaphone', sections: [{ keys: ['hideUpsells'] }] }, // after grokRow()
   {
     title: 'catLook',
     icon: 'icon-settings-slider',
@@ -91,6 +97,9 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
   },
   { title: 'catBackup', icon: 'icon-download', sections: [] }, // filled by backup()
 ]
+// Among the floating buttons the switches say what shows, so these two read the other way round.
+const inverted: (keyof Settings)[] = ['hideGrokDock', 'hideChatDrawer']
+const isOn = (values: Settings, key: keyof Settings) => Boolean(values[key]) !== inverted.includes(key)
 const limits: Record<KeysOf<number>, [number, number]> = { cardMinWidth: [160, 800], cardGap: [0, 48], hoverPlay: [0, 5000], mediaHoverPreview: [0, 5000] }
 // A line of explanation below the name of a setting.
 const hints: Partial<Record<keyof Settings, MessageKey>> = {
@@ -103,6 +112,11 @@ const hints: Partial<Record<keyof Settings, MessageKey>> = {
   wideLayout: 'wideLayoutHint',
   hidePrompts: 'hidePromptsHint',
   sheetCollapse: 'sheetCollapseHint',
+  hideSidePeople: 'hideSidePeopleHint',
+  hideSideOther: 'hideSideOtherHint',
+  hideExploreOther: 'hideExploreOtherHint',
+  hideGrokExplain: 'hideGrokExplainHint',
+  hideGrokImagine: 'hideGrokImagineHint',
 }
 
 // The look of X's own settings window (x.com/settings), measured: its sizes, and the colours of X's
@@ -200,6 +214,8 @@ const CSS = `
 }
 #xnote-panel input[type="checkbox"]:checked { background: var(--brand); }
 #xnote-panel input[type="checkbox"]:checked::before { transform: translateX(14px); }
+#xnote-panel input[type="checkbox"]:indeterminate { background: color-mix(in srgb, var(--brand) 50%, var(--x-neutral-500, gray)); }
+#xnote-panel input[type="checkbox"]:indeterminate::before { transform: translateX(7px); }
 #xnote-panel input[type="checkbox"]:hover { opacity: 0.9; }
 @media (prefers-reduced-motion: reduce) { #xnote-panel input[type="checkbox"], #xnote-panel input[type="checkbox"]::before { transition: none; } }
 
@@ -277,7 +293,7 @@ function row(store: Store, key: keyof Settings, cache?: Cache) {
     }
     input.type = 'checkbox'
     input.setAttribute('role', 'switch')
-    input.addEventListener('change', () => store.set(key as KeysOf<boolean>, input.checked))
+    input.addEventListener('change', () => store.set(key as KeysOf<boolean>, input.checked !== inverted.includes(key)))
   } else if (typeof value === 'number') {
     const [min, max] = limits[key as KeysOf<number>]
     input.type = 'number'
@@ -303,7 +319,7 @@ function row(store: Store, key: keyof Settings, cache?: Cache) {
     if (key === 'downloadNameTemplate') label.hidden = values.downloadExternal
     if (document.activeElement === input) return
     const next = values[key]
-    if (typeof next === 'boolean') input.checked = next
+    if (typeof next === 'boolean') input.checked = isOn(values, key)
     else if (typeof next === 'number') input.valueAsNumber = next
     else input.value = next
   })
@@ -328,6 +344,24 @@ function placeholders() {
   for (const [name, key] of rows) list.append(el('dt', name), el('dd', t(key)))
   details.append(el('summary', t('downloadNameHint')), list)
   return details
+}
+
+/** "Hide all of Grok": no setting of its own, it sets every Grok switch. In the middle when only some are on. */
+function grokRow(store: Store) {
+  const label = el('label')
+  label.className = 'xnote-grok'
+  const text = el('span', t('hideGrok'))
+  text.append(el('small', t('hideGrokHint')))
+  const input = el('input')
+  input.type = 'checkbox' // without the switch role, which has no mixed state
+  input.addEventListener('change', () => store.setAll(Object.fromEntries(GROK.map((key) => [key, input.checked]))))
+  store.subscribe((values) => {
+    const on = GROK.filter((key) => values[key]).length
+    input.checked = on === GROK.length
+    input.indeterminate = on > 0 && on < GROK.length
+  })
+  label.append(text, input)
+  return label
 }
 
 /** Export the settings as JSON to copy or download; import them from pasted text or a file. */
@@ -479,7 +513,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
         open.append(el('span', t(section.title)), count)
         open.insertAdjacentHTML('beforeend', xIcon('icon-chevron-right-md'))
         const switches = section.keys.filter((key) => typeof defaults[key] === 'boolean')
-        store.subscribe((values) => (count.textContent = `${switches.filter((key) => values[key]).length} / ${switches.length}`))
+        store.subscribe((values) => (count.textContent = `${switches.filter((key) => isOn(values, key)).length} / ${switches.length}`))
         open.addEventListener('click', () => openPage(page, box, section.title!))
         heading3!.className = 'xnote-page-title'
         box.className = 'xnote-page'
@@ -491,6 +525,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
       page.append(box)
     }
     page.append(...behind)
+    if (title === 'catPromo') page.querySelector('section')!.prepend(grokRow(store))
     if (title === 'catBackup') {
       page.className = 'xnote-backup'
       page.append(...backup(store))
