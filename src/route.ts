@@ -34,3 +34,13 @@ export function feedKind(pathname: string): FeedKind | 'keep' | null {
   if (!first || RESERVED.has(first) || rest.length) return null
   return !second || PROFILE_TABS.has(second) ? 'profile' : null
 }
+
+/**
+ * The path of the page on screen. X's windows above a page, such as "Add to list", have an address
+ * of their own in the address bar (a route mask); the page below is in the history state. The
+ * layers that feedKind() knows keep their own path, for the code that looks for them.
+ */
+export function pagePath(path = location.pathname, state: unknown = history.state) {
+  const below = (state as { __tempLocation?: { pathname?: string } } | null)?.__tempLocation?.pathname
+  return below && feedKind(path) !== 'keep' ? below : path
+}

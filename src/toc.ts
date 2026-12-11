@@ -1,6 +1,6 @@
 import { t } from './i18n.ts'
 import { addStyle, onPageChange } from './page.ts'
-import { isArticlePage } from './route.ts'
+import { isArticlePage, pagePath } from './route.ts'
 import type { Store } from './settings.ts'
 
 /* The contents of an article, after Winc's: a dash per entry, dark for what was read, blue and
@@ -144,7 +144,7 @@ export function installPageToc(store: Store) {
   let toc: ReturnType<typeof createToc> | undefined
   onPageChange(() => {
     // The popup's copy of the article stays in the page, hidden, while the focus page is open.
-    const view = store.get().enabled && isArticlePage(location.pathname)
+    const view = store.get().enabled && isArticlePage(pagePath())
       ? document.querySelector(`${READ_VIEW}:not(#xnote-cover *)`)
       : null
     if (!view) return void toc?.element.remove()

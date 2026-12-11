@@ -1,7 +1,7 @@
 import { t } from './i18n.ts'
 import { createMediaToolbox, mediaOfPost } from './media-download.ts'
 import { addStyle, onPageChange, queuePageCheck } from './page.ts'
-import { feedKind, isArticlePage, isMediaLayer } from './route.ts'
+import { feedKind, isArticlePage, isMediaLayer, pagePath } from './route.ts'
 import type { Store } from './settings.ts'
 import { createToc } from './toc.ts'
 import { articleOf, DOCK, postActions, FOCAL, findRouter, findVirtualizer, MEDIA_VIEWER, openViewer, VIEWER_MEDIA, viewerPane, PAGE, PAGE_HEADER, POST, postText, relaySource, resolve, tweetRecordId } from './x.ts'
@@ -420,7 +420,7 @@ export function installOverlay(store: Store, isReadingPositionReady: (top: numbe
 
   const syncSheet = () => {
     if (!sheet || sheet.closing) return
-    const path = location.pathname
+    const path = pagePath()
     // X's focus page of an article, opened from the popup: the popup waits, out of sight, and
     // shows again when the user leaves the focus page.
     const away = sheet.shown && isArticlePage(path)

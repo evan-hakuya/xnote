@@ -83,6 +83,7 @@ X 的颜色是 `<html>` 上的 CSS 变量，样式表跨域读不到规则，但
 |---|---|
 | 图片 / 视频查看器 `/status/<ID>/photo/<n>` | `[role=dialog][data-slot="xds-modal-surface"]`，外层 `[data-slot="xds-modal-viewport"]`；识别靠底部强制深色的互动栏 `[data-theme=dark] [data-engagement-action]`。媒体区是读屏用的 `span[aria-live=polite]` 的祖父；多图时幻灯片是 `[role=list] > [role=listitem]`，单张没有这层，当前一张不带 `aria-hidden`。媒体用容器查询定尺寸，改弹层大小会自动跟随；触控板横滑原生支持。点弹层外面由 X 自己关闭（Base UI） |
 | 文字帖 | 跳到整页 `/<用户名>/status/<ID>`，没有浮层，和旧版一样 |
+| X 的其他弹窗（从列表中添加/移除 `/i/lists/add_member`、设置 `/settings` …） | 地址栏是弹窗自己的地址，底下的页面没换，真正的路径在 `history.state.__tempLocation.pathname`。判断当前页面用 `route.ts` 的 `pagePath()`，不要直接用 `location.pathname` |
 
 ## 路由
 

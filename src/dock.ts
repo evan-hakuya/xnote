@@ -1,6 +1,6 @@
 import { t } from './i18n.ts'
 import { addStyle, onPageChange } from './page.ts'
-import { feedKind } from './route.ts'
+import { feedKind, pagePath } from './route.ts'
 import type { Store } from './settings.ts'
 import { DOCK, NAV, SEARCH_INPUT, SIDEBAR } from './x.ts'
 
@@ -126,7 +126,7 @@ export function installDock(store: Store, resume: Resume) {
     }
     // A search or a picked suggestion opens another page.
     if (location.pathname + location.search !== searchPath) closeSearch()
-    const kind = feedKind(location.pathname)
+    const kind = feedKind(pagePath())
     const values = store.get()
     // Over a feed (X's media viewer, xnote's popup of a post) the buttons stay, under the dimming like X's.
     if (kind !== 'keep' && !root.classList.contains('xnote-sheet')) onFeed = kind !== null

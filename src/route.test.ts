@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { feedKind, isArticlePage, isMediaLayer } from './route.ts'
+import { feedKind, isArticlePage, isMediaLayer, pagePath } from './route.ts'
+
+test('finds the page below a window of X that has its own address', () => {
+  const above = { __tempLocation: { pathname: '/home' } }
+  assert.equal(pagePath('/i/lists/add_member', above), '/home')
+  assert.equal(pagePath('/i/history', null), '/i/history')
+  assert.equal(pagePath('/evan_hakuya/status/123/photo/1', above), '/evan_hakuya/status/123/photo/1')
+})
 
 test('recognises the focus page of an article', () => {
   assert.equal(isArticlePage('/Khazix0918/article/2124680457623425334'), true)

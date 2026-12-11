@@ -1,5 +1,5 @@
 import { addStyle, onPageChange, queuePageCheck } from './page.ts'
-import { feedKind, type FeedKind } from './route.ts'
+import { feedKind, pagePath, type FeedKind } from './route.ts'
 import type { Settings, Store } from './settings.ts'
 import { ACTIONS, BANNER, findVirtualizer, interceptOptions, TIMELINE, type Virtualizer, VIEWS } from './x.ts'
 
@@ -193,13 +193,13 @@ export function installMasonry(store: Store) {
   }
 
   const masonryHere = () => {
-    const kind = feedKind(location.pathname)
+    const kind = feedKind(pagePath())
     const values = store.get()
     return values.enabled && kind !== null && kind !== 'keep' && values[switchFor[kind]]
   }
 
   const sync = () => {
-    const kind = feedKind(location.pathname)
+    const kind = feedKind(pagePath())
     const values = store.get()
     const root = document.documentElement
     root.classList.toggle('xnote-wide', values.enabled && values.wideLayout)

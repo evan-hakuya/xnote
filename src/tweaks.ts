@@ -1,5 +1,6 @@
 import { BIRD_COMPOSE } from './classic-assets.ts'
 import { onPageChange } from './page.ts'
+import { pagePath } from './route.ts'
 import type { Settings, Store } from './settings.ts'
 import { type Action, action, BANNER, COMPOSE, DOCK, findRouter, icon, NAV, POST, QUOTE, SIDEBAR, TIMELINE_ITEM, VIEWS } from './x.ts'
 
@@ -215,8 +216,9 @@ export function installTweaks(store: Store) {
 
   onPageChange(() => {
     const root = document.documentElement.classList
-    root.toggle('xnote-explore', location.pathname.startsWith('/explore'))
-    const mix = /^\/explore(\/tabs\/for_you)?\/?$/.test(location.pathname)
+    const path = pagePath()
+    root.toggle('xnote-explore', path.startsWith('/explore'))
+    const mix = /^\/explore(\/tabs\/for_you)?\/?$/.test(path)
     root.toggle('xnote-explore-mix', mix)
     if (mix) skipExplore()
   })
