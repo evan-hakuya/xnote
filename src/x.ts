@@ -72,6 +72,20 @@ export const menuPost = (trigger: Element) => trigger.closest<HTMLElement>(`${PO
 // The timeline
 export const TIMELINE_ITEM = 'main ul > li[data-index]'
 export const TIMELINE = 'main ul:has(> li[data-index])'
+
+/** X's group of the videos of a page, which picks the one that plays by itself (private, checked). */
+export type VideoGroup = { entries: Map<string, object>; findBestCandidate(): (object & { element: Element }) | null }
+export function findVideoGroup(video: Element): VideoGroup | null {
+  let node: Element | null = video
+  while (node && !Object.keys(node).some((name) => name.startsWith('__reactFiber$'))) node = node.parentElement
+  for (const fiber of node ? fibers(node).slice(0, 20) : []) {
+    for (let context = fiber.dependencies?.firstContext; context; context = context.next) {
+      const group = context.memoizedValue?.registry
+      if (group?.entries instanceof Map && typeof group.findBestCandidate === 'function') return group
+    }
+  }
+  return null
+}
 /** X's media viewer: the modal with the post's buttons in a bar of the dark theme, under the media. */
 export const MEDIA_VIEWER = '[role="dialog"][data-slot="xds-modal-surface"]:has([data-theme="dark"] [data-engagement-action])'
 /** The media pane of the viewer: around the slides, with a status line for screen readers in both. */

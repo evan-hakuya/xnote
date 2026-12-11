@@ -2,7 +2,7 @@ import { t, type MessageKey } from './i18n.ts'
 import { feedKind, isArticlePage, type FeedKind } from './route.ts'
 import type { Check, Outcome, Switch } from './selftest.ts'
 import { CAROUSEL, hideSelectors } from './tweaks.ts'
-import { ACTIONS, COMPOSE, DOCK, NAV, POST, RAIL, TIMELINE, TIMELINE_ITEM, VIEWS } from './x.ts'
+import { ACTIONS, COMPOSE, DOCK, findVideoGroup, NAV, POST, RAIL, TIMELINE, TIMELINE_ITEM, VIEWS } from './x.ts'
 
 // The checks that only read the page: X's marks, and what a switch changes on the page as it stands.
 
@@ -83,6 +83,14 @@ export function checksFor(isBroken: () => boolean): Check[] {
     },
     { name: 'ACTIONS', when: onFeed, run: () => (all(POST).length ? found(`${POST} ${ACTIONS}`) : 'skip') },
     { name: 'VIEWS', when: onFeed, run: () => (all(ACTIONS).length ? found(`${ACTIONS} ${VIEWS}`) : 'skip') },
+    {
+      name: 'video group',
+      when: onFeed,
+      run: () => {
+        const video = document.querySelector(`${TIMELINE_ITEM} video`)
+        return !video ? 'skip' : findVideoGroup(video) ? null : "not found: X's group of videos"
+      },
+    },
     { name: 'xnote entry', when: withNav, run: () => found('#xnote-entry') },
     { name: 'nav toggle', when: withNav, run: () => found('.xnote-nav-toggle') },
     { name: 'xnote dock', when: onFeed, run: () => found('#xnote-dock') },
