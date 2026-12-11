@@ -165,11 +165,21 @@ div:has(> ${CAROUSEL}) { margin-inline: 0 !important; }
 div:has(> div > ${CAROUSEL}) > :not(div) { display: none !important; }`,
 }
 
-// When every part is hidden, what held them goes too: a lone tab, and a list that would keep
-// asking for more entries because none takes any space.
+// Every part of the sidebar; its Premium box goes with the other upsells.
+export const SIDE_PARTS: Switch[] = ['hideSideSearch', 'hideSideTrends', 'hideSidePeople', 'hideSideFilters', 'hideSideFooter', 'hideSideOther', 'hideUpsells']
+
+// When every part is hidden, what held them goes too: a lone tab, a list that would keep
+// asking for more entries because none takes any space, and the sidebar's column.
 const together: [Switch[], string][] = [
   [['hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment'], hide('html.xnote-explore main [data-top-chrome]:has([role="tablist"])')],
   [['hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'], hide('html.xnote-explore main:not(dialog *) section')], // the settings window has a <main> too
+  // The main column takes the sidebar's place, as on a masonry page (masonry.ts).
+  [SIDE_PARTS, `
+body > div:has(main ~ aside) { --x-main-column-width: 100% !important; }
+html.xnote-wide body > div:has(main ~ aside) { max-width: none !important; }
+${SIDEBAR} { display: none !important; }
+main:has(~ aside) { --x-timeline-max-width: none; }
+main a[href$="/header_photo"] > div { aspect-ratio: auto; height: 200px; }`],
 ]
 
 /** The switches that only hide things, with what each hides: for the self-check. */

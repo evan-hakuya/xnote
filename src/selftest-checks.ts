@@ -1,7 +1,7 @@
 import { t, type MessageKey } from './i18n.ts'
 import { feedKind, isArticlePage, type FeedKind } from './route.ts'
 import type { Check, Outcome, Switch } from './selftest.ts'
-import { CAROUSEL, hideSelectors } from './tweaks.ts'
+import { CAROUSEL, hideSelectors, SIDE_PARTS } from './tweaks.ts'
 import { X_ICONS } from './x-icons.ts'
 import { ACTIONS, COMPOSE, DOCK, findVideoGroup, NAV, POST, RAIL, TIMELINE, TIMELINE_ITEM, VIEWS } from './x.ts'
 
@@ -203,5 +203,17 @@ export function checksFor(isBroken: () => boolean): Check[] {
       },
     },
     ...Object.entries(hideSelectors()).map(([key, selectors]) => hides(key as Switch, selectors)),
+    {
+      name: 'no sidebar: the page takes its place',
+      when: (_path, stop) => stop === 'post',
+      switch: 'hideSideSearch',
+      given: Object.fromEntries(SIDE_PARTS.map((key) => [key, true])),
+      slow: true,
+      run: (on) => {
+        const main = document.querySelector('main')!
+        const fills = main.offsetWidth === main.parentElement!.offsetWidth
+        return fills === on ? null : `main is ${main.offsetWidth} of ${main.parentElement!.offsetWidth}px`
+      },
+    },
   ]
 }
