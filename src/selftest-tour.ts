@@ -17,7 +17,8 @@ export const RESUME = [
   { key: 'resumeLists', tab: 2 },
 ] as const
 
-export type Stop = { name: string; path: string; tab?: number; open?: () => Promise<unknown>; leave?: () => void }
+/** `own`: the page shows what the account keeps there, which may be nothing. */
+export type Stop = { name: string; path: string; own?: true; tab?: number; open?: () => Promise<unknown>; leave?: () => void }
 const POSTS_OF = '/Khazix0918'
 const ARTICLE = '2124680457623425334'
 export const STOPS: Stop[] = [
@@ -31,6 +32,7 @@ export const STOPS: Stop[] = [
   { name: 'article', path: `${POSTS_OF}/article/${ARTICLE}` },
   { name: 'explore', path: '/explore' },
   { name: 'search', path: '/search?q=twitter' },
+  { name: 'history', path: '/i/history/likes', own: true },
 ]
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
@@ -110,7 +112,7 @@ export async function visit(stop: Stop): Promise<Outcome> {
     : /\/article\//.test(stop.path) ? () => document.querySelector('[data-article-part="body"]')
     : stop.path === '/explore' ? () => document.querySelector('main section')
     : postsReady
-  if (!(await until(ready, 20000))) return 'the page did not load'
+  if (!(await until(ready, 20000))) return stop.own ? 'skip: fewer than three posts here' : 'the page did not load'
   await sleep(1500)
   return stop.open && !(await stop.open()) ? 'the menu did not open' : null
 }

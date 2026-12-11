@@ -3,6 +3,8 @@ export const defaults = {
   masonryHome: true,
   masonryProfile: true,
   masonrySearch: true,
+  masonryHistory: true,
+  masonryLists: true,
   hideThreadReplies: false,
   detailOverlay: true,
   sheetCollapse: true, // the popup of a text or article post shows the post on its right collapsed, as its card did

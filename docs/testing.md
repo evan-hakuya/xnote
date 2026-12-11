@@ -14,7 +14,7 @@ For a scripted run, call `xnoteSelfTest()` in a fresh test tab; it uses that tab
 
 Each row is ✅ pass, ❌ fail with the page and the reason, or ⏭️ skipped on every page, with the reason.
 
-- **Pages** (`STOPS` in `selftest-tour.ts`): Home, Home with a post's ··· menu open, Home with the navigation's More menu open, Following, the first pinned list, a profile, a post, an article's focus page, Explore, Search. Then two reloads for each timeline, for its history.
+- **Pages** (`STOPS` in `selftest-tour.ts`): Home, Home with a post's ··· menu open, Home with the navigation's More menu open, Following, the first pinned list, a profile, a post, an article's focus page, Explore, Search, the account's likes. Then two reloads for each timeline, for its history. No list page, as its address is the account's own: look at `masonryLists` by hand.
 - **X's marks** (`NAV`, `POST`, `ACTIONS` …): the selectors of `x.ts` still find something. A ❌ here means X changed its page and xnote needs an update.
 - **Switches**: every one is tried off and then on, and must do its work both ways. They start from the defaults with nothing hidden, not from the user's settings.
 - **Clicks**: the popups of text, photo and video posts, the feed staying in place, the share window and its choices, Ctrl + click on media, the settings window, the search popup, back to top, the narrow navigation, the pinned contents of an article, timeline history over a reload.
@@ -24,7 +24,7 @@ What it leaves alone (ADR-0001): it never likes, follows, posts, or picks an ite
 
 A new check goes into `selftest-checks.ts` when it only reads the page, or `selftest-tour.ts` when it clicks. It reuses the selector of the feature it checks, so a check and its feature break together. Click with `press()` where xnote waits for the user's hand: it holds the feed in place until a pointer or key goes down.
 
-On 2026-12-11: 100 passed, none failed, 13 skipped. `hideJobsNav`, `hideMoneyNav` and `hideAnalyticsNav` are not offered to the account; `hidePrompts`, `hideGrokOffers`, `hideMorePosts`, `hideUnavailableQuotes` and `hideSideOther` depend on what X serves; the masonry of Home and Search hides the sidebar, so `hideSidePremium` and `hideSideFilters` need it off; `hideSubscribeButton` needs a window narrower than 640px; the favicon cannot be judged in a tab that the agent drives; `downloadExternal` is below.
+On 2026-12-11: 101 passed (two of the timeline-history rows only on a second run: 20px off in the first), none failed, 14 skipped. No stop is a list page, for `masonryLists`; `hideJobsNav`, `hideMoneyNav` and `hideAnalyticsNav` are not offered to the account; `hidePrompts`, `hideGrokOffers`, `hideMorePosts`, `hideUnavailableQuotes` and `hideSideOther` depend on what X serves; the masonry of Home and Search hides the sidebar, so `hideSidePremium` and `hideSideFilters` need it off; `hideSubscribeButton` needs a window narrower than 640px; the favicon cannot be judged in a tab that the agent drives; `downloadExternal` is below.
 
 ## 3. By hand
 

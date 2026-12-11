@@ -10,7 +10,8 @@
 | `<html>` 的 class | X 的应用启动时会整体重写，冲掉 xnote 加的类；`page.ts` 的 `keepRootClasses` 补回 |
 | 页面宽度 | `body > div` 是居中的盒子（`max-w-[1024px] xl:max-w-[1280px]`），在自己的 class 里定义 `--x-main-column-width:600px`；里面是「导航列 + 内容网格」，内容网格是 `main` 和 `aside`（右侧栏） |
 | 时间线宽度 | 列表外层 `max-w-[var(--x-timeline-max-width,600px)]` |
-| 个人主页横幅 | `main a[href$="/header_photo"] > div`，`aspect-[3/1]` |
+| 横幅 | 个人主页 `main a[href$="/header_photo"] > div`，`aspect-[3/1]`；列表 `/i/lists/<ID>` 没有标记，只有类名 `aspect-3/1` |
+| 历史 | `/i/history`（书签）、`/i/history/likes`（喜欢）；列表的帖子在 `/i/lists/<ID>`，`/<用户名>/lists` 是列表的目录 |
 | 主栏 | `main` |
 | 左侧导航 | `nav` 里的 `a[href]`：`/home` `/explore` `/notifications` `/i/connect_people` `/i/chat` `/i/calls` `/i/grok` `/i/history` `/i/jf/creators/studio` `/compose/articles` `/i/premium_sign_up` `/<用户名>`；「更多」是 `button[aria-haspopup=menu]` |
 | 发帖按钮 | `#sidebar-compose-post`（`a[href="/compose/post"]`） |

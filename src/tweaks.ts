@@ -1,7 +1,7 @@
 import { BIRD_COMPOSE } from './classic-assets.ts'
 import { onPageChange } from './page.ts'
 import type { Settings, Store } from './settings.ts'
-import { type Action, action, COMPOSE, DOCK, findRouter, icon, NAV, POST, QUOTE, SIDEBAR, TIMELINE_ITEM, VIEWS } from './x.ts'
+import { type Action, action, BANNER, COMPOSE, DOCK, findRouter, icon, NAV, POST, QUOTE, SIDEBAR, TIMELINE_ITEM, VIEWS } from './x.ts'
 
 // The general switches. Features follow Control Panel for Twitter (MIT, Jonny Buchanan); the
 // marks are those of X's new front end, from x.ts (see docs/x-web.md).
@@ -188,7 +188,7 @@ body > div:has(main ~ aside) { --x-main-column-width: 100% !important; }
 html.xnote-wide body > div:has(main ~ aside) { max-width: none !important; }
 ${SIDEBAR} { display: none !important; }
 main:has(~ aside) { --x-timeline-max-width: none; }
-main a[href$="/header_photo"] > div { aspect-ratio: auto; height: 200px; }`],
+${BANNER} { aspect-ratio: auto; height: 200px; }`],
 ]
 
 /** The switches that only hide things, with what each hides: for the self-check. */

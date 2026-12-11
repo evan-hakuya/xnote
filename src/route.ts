@@ -1,4 +1,4 @@
-export type FeedKind = 'home' | 'profile' | 'search'
+export type FeedKind = 'home' | 'profile' | 'search' | 'history' | 'list'
 
 // First path segments that are X pages, not user names.
 const RESERVED = new Set([
@@ -28,6 +28,9 @@ export function feedKind(pathname: string): FeedKind | 'keep' | null {
   const [first, second, ...rest] = pathname.split('/').filter(Boolean)
   if (first === 'home' && !second) return 'home'
   if (first === 'search' || first === 'hashtag') return 'search'
+  // Bookmarks and likes; and the posts of a list, not its members or the page of all lists.
+  if (first === 'i' && (second === 'history' || second === 'bookmarks')) return 'history'
+  if (first === 'i' && second === 'lists' && rest.length === 1 && /^\d+$/.test(rest[0]!)) return 'list'
   if (!first || RESERVED.has(first) || rest.length) return null
   return !second || PROFILE_TABS.has(second) ? 'profile' : null
 }

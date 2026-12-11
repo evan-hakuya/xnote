@@ -117,6 +117,8 @@ export function checksFor(isBroken: () => boolean): Check[] {
     masonry('masonryHome', 'home'),
     masonry('masonryProfile', 'profile'),
     masonry('masonrySearch', 'search'),
+    masonry('masonryHistory', 'history'),
+    masonry('masonryLists', 'list'),
     {
       name: label('wideLayout'),
       when: onFeed,

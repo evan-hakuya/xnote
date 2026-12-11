@@ -21,10 +21,14 @@ test('recognises feed pages', () => {
   assert.equal(feedKind('/hashtag/xnote'), 'search')
   assert.equal(feedKind('/evan_hakuya'), 'profile')
   assert.equal(feedKind('/evan_hakuya/with_replies'), 'profile')
+  assert.equal(feedKind('/i/history'), 'history')
+  assert.equal(feedKind('/i/history/likes'), 'history')
+  assert.equal(feedKind('/i/bookmarks'), 'history')
+  assert.equal(feedKind('/i/lists/123'), 'list')
 })
 
 test('leaves other pages alone', () => {
-  for (const path of ['/', '/explore', '/notifications', '/i/bookmarks', '/settings/account',
+  for (const path of ['/', '/explore', '/notifications', '/i/lists/create', '/i/lists/123/members', '/evan_hakuya/lists', '/settings/account',
     '/evan_hakuya/media', '/evan_hakuya/status/123', '/i/web/status/123', '/evan_hakuya/followers']) {
     assert.equal(feedKind(path), null, path)
   }

@@ -13,6 +13,8 @@ export const DOCK = '[data-slot="xds-dock"]'
 export const SEARCH_INPUT = '[data-testid="SearchBox_Search_Input"]'
 /** The right sidebar, beside <main>: the search box, then its sections. */
 export const SIDEBAR = ':has(> main) > aside'
+/** The banner of a profile or a list, 3:1 of its width. A list's has no mark but X's utility class. */
+export const BANNER = 'main :is(a[href$="/header_photo"] > div, [class~="aspect-3/1"]:not(ul *))'
 export const icon = (name: string) => `svg[data-icon="${name}"]`
 
 // Posts

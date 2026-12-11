@@ -28,7 +28,7 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
     title: 'catLayout',
     icon: 'icon-grid',
     sections: [
-      { title: 'subMasonry', keys: ['masonryHome', 'masonryProfile', 'masonrySearch'] },
+      { title: 'subMasonry', keys: ['masonryHome', 'masonryProfile', 'masonrySearch', 'masonryHistory', 'masonryLists'] },
       { title: 'subWidth', keys: ['wideLayout', 'navNarrow'] },
       { title: 'subSize', keys: ['cardMinWidth', 'cardGap'] },
     ],
@@ -114,6 +114,7 @@ const hints: Partial<Record<keyof Settings, MessageKey>> = {
   detailOverlay: 'detailOverlayHint',
   wideLayout: 'wideLayoutHint',
   hidePrompts: 'hidePromptsHint',
+  masonryHistory: 'masonryHistoryHint',
   sheetCollapse: 'sheetCollapseHint',
   hideSidePeople: 'hideSidePeopleHint',
   hideSideOther: 'hideSideOtherHint',

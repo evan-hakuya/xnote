@@ -1,12 +1,14 @@
 import { addStyle, onPageChange, queuePageCheck } from './page.ts'
 import { feedKind, type FeedKind } from './route.ts'
 import type { Settings, Store } from './settings.ts'
-import { ACTIONS, findVirtualizer, interceptOptions, TIMELINE, type Virtualizer, VIEWS } from './x.ts'
+import { ACTIONS, BANNER, findVirtualizer, interceptOptions, TIMELINE, type Virtualizer, VIEWS } from './x.ts'
 
 const switchFor = {
   home: 'masonryHome',
   profile: 'masonryProfile',
   search: 'masonrySearch',
+  history: 'masonryHistory',
+  list: 'masonryLists',
 } as const satisfies Record<FeedKind, keyof Settings>
 
 // X's page is a centred box that sets the main column's width in a variable; the sidebar is an
@@ -16,8 +18,8 @@ html.xnote-masonry body > div:has(main) { --x-main-column-width: 100% !important
 html.xnote-masonry.xnote-wide body > div:has(main) { max-width: none !important; }
 html.xnote-masonry :has(> main) > aside { display: none !important; }
 html.xnote-masonry main { --x-timeline-max-width: none; }
-/* A profile's banner is 3:1 of its width: keep the height it has at X's 600px. */
-html.xnote-profile main a[href$="/header_photo"] > div { aspect-ratio: auto; height: 200px; }
+/* A banner is 3:1 of its width: keep the height it has at X's 600px. */
+html.xnote-masonry ${BANNER} { aspect-ratio: auto; height: 200px; }
 html.xnote-masonry div:has(> ul.xnote-grid) { padding-inline: var(--xnote-gap); }
 /* X places each item from its virtualizer's lane; xnote only gives the lane its left and width. */
 ul.xnote-grid { --xnote-column: calc((100% - (var(--xnote-lanes) - 1) * var(--xnote-gap)) / var(--xnote-lanes)); margin-top: var(--xnote-gap) !important; }
@@ -216,7 +218,6 @@ export function installMasonry(store: Store) {
     broken = !!ul && !v
     // Wide before the list arrives, so the page does not jump.
     root.classList.toggle('xnote-masonry', wanted && !broken)
-    root.classList.toggle('xnote-profile', wanted && !broken && kind === 'profile')
     if (!ul || !v) return
     interceptOptions(v, (options) => (masonryHere() ? restoredLanes(options, last) : options))
     if (!setters.has(v)) setters.set(v, keepLanes(v, queuePlace, (px) => {
