@@ -75,9 +75,9 @@ Try each off and on, whatever the owner set, and restore it.
 
 20. `detailOverlay` → off: a card opens X's own page; on: the popup.
 21. `sheetCollapse` → off: a long text popup shows all of the text on the right; on: "Show more".
-22. `mediaCtrlPreview` → on: the media preview needs Ctrl/Cmd; off: it does not.
+22. `mediaCtrlPreview` → on: Ctrl + click on a photo in the feed enlarges it; off: it does not.
 23. `resumeForYou`, `resumeFollowing`, `resumeLists` → on: scroll, reload, the same post is at the top; off: X's fresh posts.
-24. `downloadExternal` → on: the download goes to the external downloader; off: the browser saves it.
+24. `downloadExternal` → on: a single file goes to the browser's download API, where a downloader extension may take it, and the name template is hidden in the settings; off: the file is named by the template.
 25. `articleTocPinned` → on: the contents stay open; off: lines that open on hover.
 26. `menuNormalFont` → on: menu items have `font-weight: 400`; off: X's own.
 27. `monochromeFollow`, with `birdLogo` off → on: Follow buttons in the text colour; off: X's own.
