@@ -1,6 +1,14 @@
 const listeners: (() => void)[] = []
 let queued = false
 
+// The page's own window: with grants the userscript manager hands out a proxy.
+declare const unsafeWindow: Window | undefined
+export const pageWindow = () => (typeof unsafeWindow === 'object' ? unsafeWindow : window)
+
+/** The name of the tab that the self-check runs in. A tab keeps its name over reloads. */
+export const SELF_TEST_TAB = 'xnote-selftest'
+export const isSelfTestTab = () => pageWindow().name === SELF_TEST_TAB
+
 /** Runs every page listener on the next frame. Many calls in one frame run them once. */
 export function queuePageCheck() {
   if (queued) return

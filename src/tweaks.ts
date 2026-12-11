@@ -33,7 +33,7 @@ type Switch = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }
 // Follow and Following on a person: the label names them by @handle, and only Following asks to confirm.
 // X writes "color-scheme" on <html>, so CanvasText and Canvas are the theme's text and page colours.
 const PERSON = 'button[data-slot="xds-button"][aria-label*="@"]'
-const FOLLOW = `${PERSON}.bg-btn-primary`
+export const FOLLOW = `${PERSON}.bg-btn-primary`
 const FOLLOWING = `${PERSON}[aria-haspopup="dialog"]:not(:hover)`
 // A window of the dock: its round frame, with the launcher button in it.
 const dockItem = (iconName: string) => `${DOCK} > [data-slot="xds-dock-window"]:has(> [data-slot="xds-dock-launcher"] svg[data-icon^="${iconName}"])`

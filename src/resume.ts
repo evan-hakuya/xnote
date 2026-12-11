@@ -1,3 +1,4 @@
+import { isSelfTestTab } from './page.ts'
 import { isNewPostsControl } from './react.ts'
 import type { Settings, Store } from './settings.ts'
 import { findVirtualizer, POST, timelineEntries, TIMELINE_ITEM } from './x.ts'
@@ -177,7 +178,8 @@ function database() {
 }
 
 export function installResume(store: Store) {
-  const account = /twid=u%3D(\d+)/.exec(document.cookie)?.[1] ?? ''
+  // The self-check keeps copies of its own, so it never touches the place the user is at.
+  const account = (/twid=u%3D(\d+)/.exec(document.cookie)?.[1] ?? '') + (isSelfTestTab() ? '-selftest' : '')
   const copies = new Map<string, Saved>()
   const db = database()
   // Only this account's copies that have not expired are loaded.

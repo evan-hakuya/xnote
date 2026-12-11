@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PLAYBOOK, runChecks } from './selftest.ts'
+import { coverage, merge, runChecks } from './selftest.ts'
 import { createStore, defaults } from './settings.ts'
 
 const memory = () => {
@@ -37,9 +37,21 @@ test('a switch is checked off and on whatever the user set, and set back without
   assert.equal(by.absent!.result, 'skip')
   assert.deepEqual(by.half, { name: 'half', result: 'skip', note: 'hidden here by something else' })
   assert.match(by.throws!.note, /boom/)
-  // Only four switches have a check here: the rest show up as not covered.
-  assert.equal(by.coverage!.result, 'fail')
-  assert.doesNotMatch(by.coverage!.note, /hideGrok|detailOverlay/)
-  assert.match(by.coverage!.note, /birdLogo/)
-  assert.ok(PLAYBOOK.every((key) => typeof defaults[key] === 'boolean'))
+})
+
+test('names the switches that nothing covers', () => {
+  const row = coverage([{ name: 'grok', switch: 'hideGrok', run: () => null }, { name: 'pin', covers: 'articleTocPinned', run: () => null }], ['downloadExternal'])
+  assert.equal(row.result, 'fail')
+  assert.doesNotMatch(row.note, /hideGrok|articleTocPinned|downloadExternal/)
+  assert.match(row.note, /birdLogo/)
+  const rest = Object.keys(defaults).filter((key) => typeof defaults[key as keyof typeof defaults] === 'boolean')
+  assert.equal(coverage([], rest as never).result, 'pass')
+})
+
+test('one row per check over several pages: a failure counts, then a pass, then the reasons to skip', () => {
+  const row = (name: string, result: 'pass' | 'fail' | 'skip', note = '') => ({ name, result, note })
+  assert.deepEqual(
+    merge([row('a', 'skip', 'x'), row('a', 'pass'), row('a', 'skip'), row('b', 'pass'), row('b', 'fail', 'home'), row('b', 'pass'), row('c', 'skip'), row('c', 'skip', 'y')]),
+    [row('a', 'pass'), row('b', 'fail', 'home'), row('c', 'skip', 'y')],
+  )
 })

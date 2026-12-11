@@ -17,7 +17,7 @@ const VIDEO_BOX = 'div:has(> video)'
 
 type Toggle = 'shareReply' | 'shareRetweet' | 'shareLike' | 'shareViews' | 'shareBookmark' | 'shareShare'
 // The same selectors as the hide switches in tweaks.ts.
-const BUTTONS: [Toggle, string][] = [
+export const BUTTONS: [Toggle, string][] = [
   ['shareReply', action('reply')],
   ['shareRetweet', action('retweet')],
   ['shareLike', action('like')],

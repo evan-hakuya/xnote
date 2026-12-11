@@ -10,12 +10,12 @@ import { installDock } from './dock.ts'
 import { installNavToggle } from './navtoggle.ts'
 import { installShareImage } from './share-image.ts'
 import { installPageToc } from './toc.ts'
-import { installSelfTest } from './selftest.ts'
+import { installSelfTest, selfTestStore } from './selftest.ts'
 import { createStore } from './settings.ts'
 import { installTweaks } from './tweaks.ts'
-import { keepRootClasses } from './page.ts'
+import { isSelfTestTab, keepRootClasses } from './page.ts'
 
-const store = createStore(localStorage)
+const store = isSelfTestTab() ? selfTestStore() : createStore(localStorage)
 keepRootClasses(() => store.get().enabled)
 // First: X's first timeline request can come as soon as its code runs.
 const resume = installResume(store)
@@ -35,4 +35,4 @@ installNavToggle(store)
 installShareImage(store)
 installMediaDownload(store)
 installPageToc(store)
-installSelfTest(store, masonry.isBroken)
+installSelfTest(store, masonry.isBroken, resume)

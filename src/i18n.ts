@@ -2,6 +2,10 @@ const messages = {
   en: {
     settings: 'xnote settings',
     selfTest: 'xnote self-check',
+    selfTestIntro: 'Opens a new tab that goes through X by itself for about four minutes: home, a profile, a post, search and so on. It opens menus and popups and reloads a few times, and never likes, follows or posts. Your settings and your place in the timeline stay as they are. Keep that tab in front until the results show.',
+    selfTestStart: 'Start',
+    selfTestAbsent: 'X showed nothing to try this on',
+    selfTestManual: 'by hand, see docs/testing.md',
     close: 'Close',
     shareImage: 'Show "Share as image" in the post menu',
     shareAsImage: 'Share as image',
@@ -179,6 +183,10 @@ const messages = {
   'zh-Hans': {
     settings: 'xnote 设置',
     selfTest: 'xnote 自检',
+    selfTestIntro: '会打开一个新标签页，自动逛一遍 X，约 4 分钟：主页、个人主页、帖子、搜索等。期间会开关菜单和浮层，并刷新几次；不会点赞、关注或发帖。你的设置和时间线阅读位置不受影响。结果出来之前，请让那个标签页保持在最前面。',
+    selfTestStart: '开始',
+    selfTestAbsent: '这次 X 没有显示可测的内容',
+    selfTestManual: '需要手动测，见 docs/testing.md',
     close: '关闭',
     shareImage: '帖子菜单中显示「分享为图片」',
     shareAsImage: '分享为图片',
@@ -356,6 +364,10 @@ const messages = {
   'zh-Hant': {
     settings: 'xnote 設定',
     selfTest: 'xnote 自檢',
+    selfTestIntro: '會開啟一個新分頁，自動逛一遍 X，約 4 分鐘：首頁、個人檔案、貼文、搜尋等。期間會開關選單和浮層，並重新整理幾次；不會按讚、跟隨或發文。你的設定和時間軸閱讀位置不受影響。結果出來之前，請讓那個分頁保持在最前面。',
+    selfTestStart: '開始',
+    selfTestAbsent: '這次 X 沒有顯示可測的內容',
+    selfTestManual: '需要手動測，見 docs/testing.md',
     close: '關閉',
     shareImage: '貼文選單中顯示「分享為圖片」',
     shareAsImage: '分享為圖片',

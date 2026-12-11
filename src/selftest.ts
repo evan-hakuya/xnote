@@ -1,30 +1,23 @@
-import { t, type MessageKey } from './i18n.ts'
-import { feedKind, type FeedKind } from './route.ts'
-import { defaults, type Settings, type Store } from './settings.ts'
-import { CAROUSEL, hideSelectors } from './tweaks.ts'
-import { ACTIONS, COMPOSE, DOCK, NAV, POST, RAIL, TIMELINE, TIMELINE_ITEM, VIEWS } from './x.ts'
+import { t } from './i18n.ts'
+import { SELF_TEST_TAB, isSelfTestTab, pageWindow } from './page.ts'
+import { checksFor, label } from './selftest-checks.ts'
+import { RESUME, interactions, PLAYBOOK, rememberPlace, samePlace, STOPS, visit } from './selftest-tour.ts'
+import { createStore, defaults, type Settings, type Store } from './settings.ts'
 
 declare const GM_registerMenuCommand: ((name: string, run: () => void) => unknown) | undefined
-declare const unsafeWindow: Window | undefined
 
-type Switch = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
-type Outcome = string | null // null: as it should be; 'skip' or 'skip: why': cannot tell here; another string: what is wrong
+export type Switch = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
+export type Outcome = string | null // null: as it should be; 'skip' or 'skip: why': cannot tell here; another string: what is wrong
+type When = (path: string, stop: string) => boolean
 /**
- * A check. One of X's marks, run as the page is; or what a switch does, run with the switch off
- * and then on, whatever the user set, and set back after. `slow` waits for xnote's next page check.
+ * A check. One run with the page as it is; or what a switch does, run with the switch off and then
+ * on, and set back after. `slow` waits for xnote's next page check; `given` are other settings the
+ * switch needs. `covers` names a switch that a check without a trial tests by its own button.
  */
 export type Check =
-  | { name: string; when?: (path: string) => boolean; run: () => Outcome }
-  | { name: string; when?: (path: string) => boolean; switch: Switch; slow?: boolean; run: (on: boolean) => Outcome }
+  | { name: string; when?: When; covers?: Switch; run: () => Outcome | Promise<Outcome> }
+  | { name: string; when?: When; switch: Switch; given?: Partial<Settings>; slow?: boolean; run: (on: boolean) => Outcome | Promise<Outcome> }
 export type Result = { name: string; result: 'pass' | 'fail' | 'skip'; note: string }
-type Trial = Pick<Store, 'trial'>
-
-// The switches that need clicks, hovers or another window: docs/testing.md, the playbook, has them.
-export const PLAYBOOK: Switch[] = [
-  'detailOverlay', 'sheetCollapse', 'mediaCtrlPreview', 'resumeForYou', 'resumeFollowing', 'resumeLists',
-  'shareImage', 'downloadExternal', 'articleTocPinned', 'menuNormalFont', 'monochromeFollow',
-  'shareReply', 'shareRetweet', 'shareLike', 'shareViews', 'shareBookmark', 'shareShare', 'shareAllImages', 'shareAllColumn',
-]
 
 const settle = (slow: boolean | undefined) =>
   slow ? new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 300)))) : Promise.resolve()
@@ -32,35 +25,35 @@ const settle = (slow: boolean | undefined) =>
 const skipped = (note: Outcome) => note !== null && /^skip(: |$)/.test(note)
 const outcome = (name: string, note: Outcome): Result =>
   skipped(note) ? { name, result: 'skip', note: note!.replace(/^skip(: )?/, '') } : { name, result: note ? 'fail' : 'pass', note: note ?? '' }
-const attempt = (run: () => Outcome): Outcome => {
+const attempt = async (run: () => Outcome | Promise<Outcome>): Promise<Outcome> => {
   try {
-    return run()
+    return await run()
   } catch (error) {
     return String(error)
   }
 }
 
 /**
- * Runs every check; a switch's check runs off, then on, in a trial the store does not save. It
- * fails if either fails, and passes only if both pass: half a check would prove nothing.
- * The last row lists the switches that no check and no playbook step covers.
+ * Runs the checks that belong to this page. A switch's check runs off, then on, in a trial the
+ * store does not save. It fails if either fails, and passes only if both pass: half a check would
+ * prove nothing.
  */
-export async function runChecks(checks: Check[], store: Trial, path: string): Promise<Result[]> {
+export async function runChecks(checks: Check[], store: Pick<Store, 'trial'>, path: string, stop = ''): Promise<Result[]> {
   const results: Result[] = []
   for (const check of checks) {
-    if (check.when && !check.when(path)) {
+    if (check.when && !check.when(path, stop)) {
       results.push({ name: check.name, result: 'skip', note: '' })
       continue
     }
     if (!('switch' in check)) {
-      results.push(outcome(check.name, attempt(check.run)))
+      results.push(outcome(check.name, await attempt(check.run)))
       continue
     }
     const notes: Outcome[] = []
     for (const on of [false, true]) {
-      const undo = store.trial({ enabled: true, [check.switch]: on })
+      const undo = store.trial({ enabled: true, ...check.given, [check.switch]: on })
       await settle(check.slow)
-      notes.push(attempt(() => check.run(on)))
+      notes.push(await attempt(() => check.run(on)))
       undo()
       await settle(check.slow)
     }
@@ -68,207 +61,178 @@ export async function runChecks(checks: Check[], store: Trial, path: string): Pr
     const failed = [off && !skipped(off) ? `off: ${off}` : '', on && !skipped(on) ? `on: ${on}` : ''].filter(Boolean).join(' · ')
     results.push(outcome(check.name, failed || off || on || null))
   }
-  const covered = new Set<string>([...PLAYBOOK, ...checks.flatMap((check) => ('switch' in check ? [check.switch] : []))])
-  const missing = Object.keys(defaults).filter((key) => key !== 'enabled' && typeof defaults[key as keyof Settings] === 'boolean' && !covered.has(key))
-  results.push(outcome('coverage', missing.length ? `no check: ${missing.join(', ')}` : null))
   return results
 }
 
-const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)]
-const shown = (element: Element) => element.checkVisibility({ visibilityProperty: true })
-const found = (selector: string): Outcome => (all(selector).length ? null : `not found: ${selector}`)
-const onFeed = (path: string) => feedKind(path) !== null && feedKind(path) !== 'keep'
-// The colour X's brand blue resolves to here, as an element would paint it.
-const brandBlue = () => {
-  const probe = document.body.appendChild(document.createElement('i'))
-  probe.style.color = 'var(--x-btn-brand, #1d9bf0)'
-  const color = getComputedStyle(probe).color
-  probe.remove()
-  return color
+/** One row per check from the rows of several pages: a failure anywhere counts, then a pass anywhere. */
+export function merge(rows: Result[]): Result[] {
+  const rank = { skip: 0, pass: 1, fail: 2 }
+  const merged = new Map<string, Result>()
+  for (const row of rows) {
+    const known = merged.get(row.name)
+    if (!known || rank[row.result] > rank[known.result]) merged.set(row.name, row)
+    else if (row.result === known.result && row.note && !known.note.includes(row.note)) merged.set(row.name, { ...known, note: [known.note, row.note].filter(Boolean).join(' · ') })
+  }
+  return [...merged.values()]
 }
-// The key tells apart switches whose labels are the same.
-const label = (key: MessageKey) => `${t(key)} (${key})`
 
-/** A switch that hides things: some show while it is off, none while it is on. */
-const hides = (key: Switch, selectors: string[]): Check => ({
-  name: label(key as MessageKey),
-  switch: key,
-  run: (on) => {
-    const elements = all(selectors.join(','))
-    if (!elements.length) return 'skip' // nothing of it on this page
-    const visible = elements.filter(shown).length
-    if (on) return visible ? `${visible} of ${elements.length} still shown` : null
-    return visible ? null : 'skip: hidden here by something else'
-  },
-})
+/** Fails when a switch has no check and no step in the playbook. */
+export function coverage(checks: Check[], elsewhere: Switch[]): Result {
+  const covered = new Set<string>([...elsewhere, ...checks.flatMap((check) => ('switch' in check ? [check.switch] : check.covers ? [check.covers] : []))])
+  const missing = Object.keys(defaults).filter((key) => key !== 'enabled' && typeof defaults[key as keyof Settings] === 'boolean' && !covered.has(key))
+  return outcome('coverage', missing.length ? `no check: ${missing.join(', ')}` : null)
+}
 
-export function checksFor(isBroken: () => boolean): Check[] {
-  const cards = () => all(TIMELINE_ITEM).filter((li) => li.offsetHeight > 0)
-  const masonry = (key: Switch, kind: FeedKind): Check => ({
-    name: label(key as MessageKey),
-    when: (path) => feedKind(path) === kind,
-    switch: key,
-    slow: true,
-    run: (on) => {
-      if (on && isBroken()) return 'the timeline virtualizer was not found'
-      const active = document.documentElement.classList.contains('xnote-masonry')
-      if (active !== on) return `masonry is ${active ? 'on' : 'off'}`
-      if (!on) return null
-      const lanes = Number(document.querySelector<HTMLElement>('ul.xnote-grid')?.style.getPropertyValue('--xnote-lanes'))
-      return lanes >= 1 ? null : 'no lanes on the list'
-    },
-  })
-  // The dock's buttons, in their order: search, back to top, refresh.
-  const dockButton = (key: Switch, index: number): Check => ({
-    name: label(key as MessageKey),
-    when: onFeed,
-    switch: key,
-    run: (on) => {
-      const button = document.querySelectorAll('#xnote-dock > *')[index]
-      if (!button) return 'not found: #xnote-dock button'
-      return shown(button) === on ? null : `shown: ${shown(button)}`
-    },
-  })
-  return [
-    // X's marks that xnote finds its way by. One gone means X changed and xnote needs an update.
-    { name: 'NAV', run: () => found(NAV) },
-    { name: 'RAIL', run: () => found(RAIL) },
-    { name: 'COMPOSE', run: () => found(COMPOSE) },
-    { name: 'DOCK', run: () => found(DOCK) },
-    { name: 'TIMELINE', when: onFeed, run: () => found(TIMELINE) },
-    {
-      name: 'POST',
-      when: onFeed,
-      run: () => {
-        const list = cards()
-        if (list.length < 3) return 'skip' // still loading
-        const posts = list.filter((li) => li.querySelector(POST)).length
-        return posts * 2 >= list.length ? null : `${posts} of ${list.length} cards hold ${POST}`
-      },
-    },
-    { name: 'ACTIONS', when: onFeed, run: () => (all(POST).length ? found(`${POST} ${ACTIONS}`) : 'skip') },
-    { name: 'VIEWS', when: onFeed, run: () => (all(ACTIONS).length ? found(`${ACTIONS} ${VIEWS}`) : 'skip') },
-    { name: 'xnote entry', run: () => found('#xnote-entry') },
-    { name: 'nav toggle', run: () => found('.xnote-nav-toggle') },
-    { name: 'xnote dock', when: onFeed, run: () => found('#xnote-dock') },
+// The self-check runs in a tab of its own and reloads it, so what it knows stays in the tab's storage.
+const KEY = 'xnote:selftest'
+type Progress = { stage: number; rows: Result[]; place?: { id: string; offset: number } | undefined; kept?: [string, string][] }
+// What X remembers in the browser and the tour changes: the open tab of Home and the recent searches.
+const remembered = () => Object.entries({ ...localStorage } as Record<string, string>).filter(([key]) => /^(home\.selectedTimeline|search\.recent_searches)\./.test(key))
+const progress = (): Progress => {
+  try {
+    return { stage: 0, rows: [], ...JSON.parse(sessionStorage.getItem(KEY) ?? '{}') }
+  } catch {
+    return { stage: 0, rows: [] }
+  }
+}
 
-    // What each switch does on this page.
-    masonry('masonryHome', 'home'),
-    masonry('masonryProfile', 'profile'),
-    masonry('masonrySearch', 'search'),
-    {
-      name: label('wideLayout'),
-      when: onFeed,
-      switch: 'wideLayout',
-      slow: true,
-      run: (on) => (document.documentElement.classList.contains('xnote-wide') === on ? null : 'the page did not follow'),
-    },
-    {
-      name: label('navNarrow'),
-      switch: 'navNarrow',
-      slow: true,
-      run: (on) => {
-        const rail = document.querySelector(RAIL)
-        if (!rail) return `not found: ${RAIL}`
-        const narrow = getComputedStyle(rail).getPropertyValue('--x-sidebar-expanded').trim() === '0'
-        if (!on && narrow) return 'skip' // X itself draws it narrow in a small window
-        return narrow === on ? null : `narrow: ${narrow}`
-      },
-    },
-    dockButton('dockSearch', 0),
-    dockButton('dockTop', 1),
-    dockButton('dockRefresh', 2),
-    {
-      name: `${label('birdLogo')}: logo`,
-      switch: 'birdLogo',
-      run: (on) => {
-        const logo = document.querySelector(`${RAIL} a[href="/home"]:not(${NAV} a) svg`)
-        if (!logo) return 'no logo in the navigation'
-        const path = logo.querySelector('path')
-        const bird = getComputedStyle(logo).maskImage !== 'none' || (path !== null && getComputedStyle(path).getPropertyValue('d').includes('23.643'))
-        return bird === on ? null : `the logo is ${bird ? 'the bird' : 'X'}`
-      },
-    },
-    {
-      name: `${label('birdLogo')}: tab`,
-      switch: 'birdLogo',
-      run: (on) => {
-        const bar = all('[data-tab-underline]').find(shown)
-        if (!bar) return 'skip'
-        const blue = getComputedStyle(bar).backgroundColor === brandBlue()
-        return blue === on ? null : `the tab bar is ${getComputedStyle(bar).backgroundColor}`
-      },
-    },
-    {
-      name: label('mediaGrid'),
-      switch: 'mediaGrid',
-      run: (on) => {
-        const carousel = document.querySelector(CAROUSEL)
-        if (!carousel) return 'skip'
-        return (getComputedStyle(carousel).display === 'grid') === on ? null : `display: ${getComputedStyle(carousel).display}`
-      },
-    },
-    {
-      name: label('premiumCheck'),
-      switch: 'premiumCheck',
-      run: (on) => {
-        const tick = document.querySelector('svg:has(> use[href="#icon-verified-premium-color"])')
-        if (!tick) return 'skip'
-        return (getComputedStyle(tick).maskImage !== 'none') === on ? null : 'the tick did not follow'
-      },
-    },
-    {
-      name: label('navNormalFont'),
-      switch: 'navNormalFont',
-      run: (on) => {
-        const item = all(`${NAV} span[data-label]`).find(shown)
-        if (!item) return 'skip'
-        const normal = getComputedStyle(item).fontSize === getComputedStyle(document.documentElement).fontSize
-        if (!on && normal) return 'skip' // X's own size is the same
-        return normal === on ? null : `font-size: ${getComputedStyle(item).fontSize}`
-      },
-    },
-    ...Object.entries(hideSelectors()).map(([key, selectors]) => hides(key as Switch, selectors)),
-  ]
+/**
+ * The settings of the self-check's tab: the defaults with nothing hidden, so that one switch
+ * cannot cover up another, and timeline history only after the first load. Nothing is ever saved.
+ */
+export function selfTestStore(): Store {
+  const values: Record<string, unknown> = { ...defaults }
+  for (const key of Object.keys(values)) if (key.startsWith('hide')) values[key] = false
+  for (const { key } of RESUME) values[key] = progress().stage > 0
+  return createStore({ getItem: () => JSON.stringify(values), setItem() {} })
+}
+
+type Resume = { count(key: Switch & `resume${string}`): number; clear(key: Switch & `resume${string}`): void }
+
+async function tour(store: Store, isBroken: () => boolean, resume: Resume, say: (text: string) => void) {
+  const state = progress()
+  const keep = () => sessionStorage.setItem(KEY, JSON.stringify(state))
+  const checks = [...checksFor(isBroken), ...interactions(store)]
+  if (state.stage === 0) {
+    state.kept = remembered()
+    for (const { key } of RESUME) resume.clear(key)
+    for (const [at, stop] of STOPS.entries()) {
+      say(`${at + 1}/${STOPS.length + RESUME.length} · ${stop.name}`)
+      const missing = await visit(stop)
+      if (missing) {
+        state.rows.push(outcome(`page: ${stop.name}`, missing))
+        continue
+      }
+      // The slow ones move the whole page: once each is enough.
+      const passed = new Set(state.rows.filter((row) => row.result === 'pass').map((row) => row.name))
+      const rows = await runChecks(checks.filter((check) => !(('slow' in check && check.slow) && passed.has(check.name))), store, location.pathname, stop.name)
+      state.rows = merge([...state.rows, ...rows.map((row) => (row.result === 'fail' ? { ...row, note: `${stop.name}: ${row.note}` } : row))])
+      stop.leave?.()
+    }
+    for (const { key } of RESUME) if (resume.count(key)) state.rows.push(outcome(label(key), `off: ${resume.count(key)} posts kept`))
+    state.stage = 1
+    keep()
+    return location.assign('/home')
+  }
+  // Timeline history: two loads for each timeline, one to go down it, one to find the place again.
+  const at = Math.floor((state.stage - 1) / 2)
+  const timeline = RESUME[at]
+  if (timeline) {
+    say(`${STOPS.length + at + 1}/${STOPS.length + RESUME.length} · ${timeline.key}`)
+    const again = state.stage % 2 === 0
+    const missing = await visit({ name: timeline.key, path: '/home', tab: timeline.tab })
+    let note: Outcome = missing
+    if (!missing && again) note = state.place ? await samePlace(state.place) : 'no post was on screen'
+    else if (!missing) {
+      state.place = await rememberPlace()
+      if (!resume.count(timeline.key)) note = 'on: no posts were kept'
+    }
+    if (note || again) state.rows = merge([...state.rows, outcome(label(timeline.key), note)])
+    state.stage += note && !again ? 2 : 1
+    keep()
+    return location.assign('/home')
+  }
+  for (const { key } of RESUME) resume.clear(key)
+  for (const [key, value] of state.kept ?? []) localStorage.setItem(key, value)
+  for (const key of PLAYBOOK) state.rows.push({ name: label(key), result: 'skip', note: t('selfTestManual') })
+  state.rows.push(coverage(checks, [...PLAYBOOK, ...RESUME.map(({ key }) => key)]))
+  // The tab is an ordinary one again after the next load.
+  sessionStorage.removeItem(KEY)
+  pageWindow().name = ''
+  return state.rows
 }
 
 const CSS = `
-dialog.xnote-selftest { max-width: min(760px, 92vw); max-height: 80vh; padding: 16px 20px; border: 0; border-radius: 16px; background: Canvas; color: CanvasText; font: 14px/1.5 system-ui, sans-serif; }
+dialog.xnote-selftest { box-sizing: border-box; margin: auto; width: min(760px, 92vw); max-height: 80vh; padding: 16px 20px; border: 0; border-radius: 16px; outline: 0; background: Canvas; color: CanvasText; font: 14px/1.5 system-ui, sans-serif; }
 dialog.xnote-selftest::backdrop { background: rgb(0 0 0 / 0.4); }
+.xnote-selftest h2 { margin: 0 0 12px; font-size: 18px; }
+.xnote-selftest p { margin: 0 0 16px; }
+.xnote-selftest button { padding: 8px 20px; border: 0; border-radius: 9999px; background: rgb(29, 155, 240); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .xnote-selftest table { border-collapse: collapse; width: 100%; }
 .xnote-selftest td { padding: 4px 8px; border-top: 1px solid color-mix(in srgb, CanvasText 12%, transparent); vertical-align: top; }
-.xnote-selftest td:last-child { opacity: 0.7; word-break: break-all; }
+.xnote-selftest td:last-child { opacity: 0.7; overflow-wrap: anywhere; }
+#xnote-selftest-progress { position: fixed; left: 50%; bottom: 20px; z-index: 2147483647; transform: translateX(-50%); padding: 8px 16px; border-radius: 9999px; background: rgb(29, 155, 240); color: #fff; font: 14px/20px system-ui, sans-serif; pointer-events: none; }
 `
 const MARK = { pass: '✅', fail: '❌', skip: '⏭️' }
 
-/** "xnote self-check" in the userscript manager's menu; also window.xnoteSelfTest() for scripted runs. */
-export function installSelfTest(store: Store, isBroken: () => boolean) {
-  let running: Promise<Result[]> | null = null
-  const run = () => (running ??= runChecks(checksFor(isBroken), store, location.pathname).finally(() => void (running = null)))
-  const show = async () => {
-    const dialog = document.createElement('dialog')
-    dialog.className = 'xnote-selftest'
-    const style = document.createElement('style')
-    style.textContent = CSS
-    const title = document.createElement('h2')
-    title.textContent = `${t('selfTest')} · ${location.pathname} …`
-    dialog.append(style, title)
-    dialog.addEventListener('close', () => dialog.remove())
-    dialog.addEventListener('click', (event) => event.target === dialog && dialog.close())
-    document.body.append(dialog)
-    dialog.showModal()
-    const results = await run()
-    const count = (result: Result['result']) => results.filter((r) => r.result === result).length
-    title.textContent = `${t('selfTest')} · ${location.pathname} · ✅ ${count('pass')} ❌ ${count('fail')} ⏭️ ${count('skip')}`
-    const table = document.createElement('table')
-    // Failures first, then passes, then skips.
-    for (const r of [...results].sort((a, b) => 'fps'.indexOf(a.result[0]!) - 'fps'.indexOf(b.result[0]!))) {
-      const row = table.insertRow()
-      for (const text of [MARK[r.result], r.name, r.note]) row.insertCell().textContent = text
-    }
-    dialog.append(table)
+function openDialog(title: string, content: HTMLElement[]) {
+  const dialog = document.createElement('dialog')
+  dialog.className = 'xnote-selftest'
+  const style = document.createElement('style')
+  style.textContent = CSS
+  dialog.append(style, Object.assign(document.createElement('h2'), { textContent: title }), ...content)
+  dialog.addEventListener('close', () => dialog.remove())
+  dialog.addEventListener('click', (event) => event.target === dialog && dialog.close())
+  document.body.append(dialog)
+  dialog.showModal()
+  return dialog
+}
+
+function report(results: Result[]) {
+  const count = (result: Result['result']) => results.filter((r) => r.result === result).length
+  const table = document.createElement('table')
+  // Failures first, then skips, then passes.
+  for (const r of [...results].sort((a, b) => 'fsp'.indexOf(a.result[0]!) - 'fsp'.indexOf(b.result[0]!))) {
+    const row = table.insertRow()
+    for (const text of [MARK[r.result], r.name, r.note || (r.result === 'skip' ? t('selfTestAbsent') : '')]) row.insertCell().textContent = text
   }
-  if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand(t('selfTest'), () => void show())
-  const page = typeof unsafeWindow === 'object' ? unsafeWindow : window
-  ;(page as Window & { xnoteSelfTest?: typeof run }).xnoteSelfTest = run
+  openDialog(`${t('selfTest')} · ✅ ${count('pass')} ❌ ${count('fail')} ⏭️ ${count('skip')}`, [table])
+}
+
+/**
+ * "xnote self-check" in the userscript manager's menu opens a tab that tests itself. For scripted
+ * runs, xnoteSelfTest() does so in the tab it is called in; the rows end up in xnoteSelfTestResults.
+ */
+export function installSelfTest(store: Store, isBroken: () => boolean, resume: Resume) {
+  const page = pageWindow() as Window & { xnoteSelfTest?: () => void; xnoteSelfTestResults?: Result[] }
+  if (isSelfTestTab()) {
+    const start = async () => {
+      const pill = Object.assign(document.createElement('div'), { id: 'xnote-selftest-progress' })
+      pill.append(Object.assign(document.createElement('style'), { textContent: CSS }), '')
+      document.body.append(pill)
+      const results = await tour(store, isBroken, resume, (text) => (pill.lastChild!.textContent = `${t('selfTest')} ${text}`))
+      if (!results) return // the next load goes on
+      pill.remove()
+      page.xnoteSelfTestResults = results
+      report(results)
+    }
+    if (document.readyState === 'complete') void start()
+    else addEventListener('load', () => void start(), { once: true })
+    return
+  }
+  page.xnoteSelfTest = () => {
+    page.name = SELF_TEST_TAB
+    sessionStorage.removeItem(KEY)
+    location.assign('/home')
+  }
+  if (typeof GM_registerMenuCommand !== 'function') return
+  GM_registerMenuCommand(t('selfTest'), () => {
+    const start = Object.assign(document.createElement('button'), { textContent: t('selfTestStart') })
+    const dialog = openDialog(t('selfTest'), [Object.assign(document.createElement('p'), { textContent: t('selfTestIntro') }), start])
+    // A click in the page: the browser blocks a new tab from the manager's menu.
+    start.onclick = () => {
+      dialog.close()
+      page.open('/home', SELF_TEST_TAB)
+    }
+  })
 }
