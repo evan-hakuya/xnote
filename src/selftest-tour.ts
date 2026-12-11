@@ -332,10 +332,26 @@ export function interactions(store: Store): Check[] {
       when: home,
       run: async () => {
         document.querySelector<HTMLElement>('#xnote-entry')?.click()
-        const dialog = await until(() => document.querySelector<HTMLDialogElement>('dialog[open]'), 2000)
-        const switches = dialog?.querySelectorAll('input').length ?? 0
-        dialog?.close()
-        return switches ? null : 'it did not open'
+        const dialog = await until(() => document.querySelector<HTMLDialogElement>('dialog#xnote-panel[open]'), 2000)
+        if (!dialog) return 'it did not open'
+        const heading = dialog.querySelector('h2')!
+        const back = dialog.querySelector<HTMLElement>('header button')!
+        const note = (() => {
+          const toggle = dialog.querySelector('input[type="checkbox"]')
+          if (!toggle || getComputedStyle(toggle).width !== '34px') return "the switches are not X's"
+          if ([...dialog.querySelectorAll('nav button')].some((tab) => !tab.querySelector('svg path'))) return 'a category has no icon'
+          // A page behind a › row: it opens with its title and a back button, and back returns.
+          const drill = [...dialog.querySelectorAll<HTMLElement>('main .xnote-drill')].find((row) => row.offsetHeight > 0)
+          if (!drill) return null
+          const title = heading.textContent
+          drill.click()
+          const rows = [...dialog.querySelectorAll<HTMLElement>('main .xnote-open > label')].filter((row) => row.offsetHeight > 0)
+          if (back.hidden || heading.textContent === title || !rows.length) return 'the page behind › did not open'
+          back.click()
+          return back.hidden && heading.textContent === title ? null : 'back did not return'
+        })()
+        dialog.close()
+        return note
       },
     },
     {

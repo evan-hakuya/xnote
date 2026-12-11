@@ -2,6 +2,7 @@ import { t, type MessageKey } from './i18n.ts'
 import { feedKind, isArticlePage, type FeedKind } from './route.ts'
 import type { Check, Outcome, Switch } from './selftest.ts'
 import { CAROUSEL, hideSelectors } from './tweaks.ts'
+import { X_ICONS } from './x-icons.ts'
 import { ACTIONS, COMPOSE, DOCK, findVideoGroup, NAV, POST, RAIL, TIMELINE, TIMELINE_ITEM, VIEWS } from './x.ts'
 
 // The checks that only read the page: X's marks, and what a switch changes on the page as it stands.
@@ -83,6 +84,23 @@ export function checksFor(isBroken: () => boolean): Check[] {
     },
     { name: 'ACTIONS', when: onFeed, run: () => (all(POST).length ? found(`${POST} ${ACTIONS}`) : 'skip') },
     { name: 'VIEWS', when: onFeed, run: () => (all(ACTIONS).length ? found(`${ACTIONS} ${VIEWS}`) : 'skip') },
+    {
+      // xnote draws copies of X's icons; where X draws one too, they must still be the same.
+      name: "X's icons",
+      run: () => {
+        const paths = (svg: Element) => [...svg.querySelectorAll('path')].map((path) => path.getAttribute('d')).join(' ')
+        let compared = 0
+        const changed = Object.entries(X_ICONS).filter(([name, markup]) => {
+          const theirs = document.querySelector(`svg[data-icon="${name}"]`)
+          if (!theirs) return false
+          compared++
+          const ours = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${markup}</svg>`, 'image/svg+xml').documentElement
+          return paths(theirs) !== paths(ours)
+        })
+        if (!compared) return 'skip: X shows none of them here'
+        return changed.length ? `X drew these otherwise: ${changed.map(([name]) => name).join(', ')}` : null
+      },
+    },
     {
       name: 'video group',
       when: onFeed,

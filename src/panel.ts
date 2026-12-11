@@ -3,6 +3,7 @@ import { onPageChange } from './page.ts'
 import type { ResumeSwitch } from './resume.ts'
 import { defaults, type Settings, type Store } from './settings.ts'
 import { MORE } from './x.ts'
+import { xIcon, type XIcon } from './x-icons.ts'
 
 type Cache = { count(toggle: ResumeSwitch): number; clear(toggle: ResumeSwitch): void }
 // Given by the userscript manager when the script header grants it.
@@ -14,15 +15,17 @@ const refreshers: (() => void)[] = []
 const ENTRY_ID = 'xnote-entry'
 const ICON =
   'M3 6h9v2H3V6zm13 0h5v2h-5V6zM3 16h3v2H3v-2zm7 0h11v2H10v-2zM12 4h2v6h-2V4zM6 14h2v6H6v-6z'
-const CLOSE_ICON = 'M10.59 12 4.54 5.96l1.42-1.42L12 10.59l6.04-6.05 1.42 1.42L13.41 12l6.05 6.04-1.42 1.42L12 13.41l-6.04 6.05-1.42-1.42L10.59 12z'
 
 type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings]
 
-// The settings by what they change on X: a category on the left, its sections on the right.
-type Section = { title?: MessageKey; keys: Exclude<keyof Settings, 'enabled'>[] }
-const categories: { title: MessageKey; sections: Section[] }[] = [
+// The settings by what they change on X: a category on the left, its sections on the right. A long
+// section is a page of its own, behind a row with a ›, as X's settings do.
+type Section = { title?: MessageKey; keys: Exclude<keyof Settings, 'enabled'>[]; page?: true }
+// Each category wears the icon of X that says the same; Appearance is X's own.
+const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
   {
     title: 'catLayout',
+    icon: 'icon-grid',
     sections: [
       { title: 'subMasonry', keys: ['masonryHome', 'masonryProfile', 'masonrySearch'] },
       { title: 'subWidth', keys: ['wideLayout', 'navNarrow'] },
@@ -31,22 +34,25 @@ const categories: { title: MessageKey; sections: Section[] }[] = [
   },
   {
     title: 'catTimeline',
+    icon: 'icon-timeline',
     sections: [
       { title: 'subResume', keys: ['resumeForYou', 'resumeFollowing', 'resumeLists'] },
-      { title: 'subEntries', keys: ['hideRetweets', 'hideSuggested', 'hidePrompts', 'hideMorePosts', 'hideUnavailableQuotes', 'mutedQuotes'] },
+      { title: 'subEntries', page: true, keys: ['hideRetweets', 'hideSuggested', 'hidePrompts', 'hideMorePosts', 'hideUnavailableQuotes', 'mutedQuotes'] },
       { title: 'subCardContent', keys: ['hideThreadReplies', 'hideQuotes'] },
     ],
   },
   {
     title: 'catPost',
+    icon: 'icon-document',
     sections: [
       { title: 'subPopup', keys: ['detailOverlay', 'sheetCollapse'] },
-      { title: 'subActions', keys: ['hideReplyButton', 'hideRetweetButton', 'hideLikeButton', 'hideViews', 'hideBookmarkButton', 'hideShareButton'] },
+      { title: 'subActions', page: true, keys: ['hideReplyButton', 'hideRetweetButton', 'hideLikeButton', 'hideViews', 'hideBookmarkButton', 'hideShareButton'] },
       { title: 'subPostMenu', keys: ['hideViewActivity', 'shareImage'] },
     ],
   },
   {
     title: 'catMedia',
+    icon: 'icon-photo',
     sections: [
       { title: 'subMedia', keys: ['mediaGrid'] },
       { title: 'subMediaZoom', keys: ['mediaCtrlPreview', 'mediaHoverPreview', 'hoverPlay'] },
@@ -55,31 +61,35 @@ const categories: { title: MessageKey; sections: Section[] }[] = [
   },
   {
     title: 'catNav',
+    icon: 'icon-column',
     sections: [
       // In the order X shows them; the xnote entry comes after "More".
       {
         title: 'subNavMain',
+        page: true,
         keys: ['hideExploreNav', 'hideNotificationsNav', 'hideConnectNav', 'hideMessagesNav', 'hideCallsNav', 'hideHistoryNav', 'hideCreatorStudioNav', 'hideArticlesNav', 'hidePremiumNav', 'hideProfileNav', 'hideXnoteNav'],
       },
       // Jobs and Money were not on the page to look at; they close the menu.
       {
         title: 'subNavMore',
+        page: true,
         keys: ['hideListsNav', 'hideCommunitiesNav', 'hideBusinessNav', 'hideAdsNav', 'hideSpacesNav', 'hideJobsNav', 'hideMoneyNav'],
       },
       { title: 'subPageParts', keys: ['hideSidebarContent', 'hideExplore', 'hideChatDrawer'] },
       { title: 'subDock', keys: ['dockSearch', 'dockTop', 'dockRefresh'] },
     ],
   },
-  { title: 'catPromo', sections: [{ keys: ['hideGrok', 'hideUpsells'] }] },
+  { title: 'catPromo', icon: 'icon-megaphone', sections: [{ keys: ['hideGrok', 'hideUpsells'] }] },
   {
     title: 'catLook',
+    icon: 'icon-settings-slider',
     sections: [
       { title: 'subClassic', keys: ['birdLogo', 'premiumCheck'] },
       { title: 'subButtons', keys: ['monochromeFollow'] },
       { title: 'subText', keys: ['navNormalFont', 'menuNormalFont'] },
     ],
   },
-  { title: 'catBackup', sections: [] }, // filled by backup()
+  { title: 'catBackup', icon: 'icon-download', sections: [] }, // filled by backup()
 ]
 const limits: Record<KeysOf<number>, [number, number]> = { cardMinWidth: [160, 800], cardGap: [0, 48], hoverPlay: [0, 5000], mediaHoverPreview: [0, 5000] }
 // A line of explanation below the name of a setting.
@@ -95,72 +105,128 @@ const hints: Partial<Record<keyof Settings, MessageKey>> = {
   sheetCollapse: 'sheetCollapseHint',
 }
 
+// The look of X's own settings window (x.com/settings), measured: its sizes, and the colours of X's
+// design tokens, which follow X's theme. The fallbacks are for a page without the tokens.
 const CSS = `
 #xnote-panel {
+  --fg: var(--x-fg-primary, CanvasText); --fg2: var(--x-fg-secondary, GrayText); --brand: var(--x-btn-brand, rgb(29, 155, 240));
+  --line: var(--x-border-normal, rgb(128 128 128 / 0.3)); --divider: var(--x-border-divider, rgb(128 128 128 / 0.15));
+  --hover: color-mix(in srgb, currentColor 5%, transparent); --selected: color-mix(in srgb, currentColor 7%, transparent);
   margin: auto; /* X's page clears every margin, which takes a modal dialog out of the centre */
-  width: min(880px, calc(100vw - 64px));
-  height: min(640px, 88vh);
+  width: min(960px, calc(100vw - 64px));
+  height: min(680px, 88vh);
   padding: 0;
-  border: 1px solid rgb(128 128 128 / 0.3);
+  border: 0;
   border-radius: 16px;
+  background: var(--x-bg-modal, Canvas);
+  color: var(--fg);
   font: 15px/20px TwitterChirp, -apple-system, system-ui, sans-serif;
   overflow: hidden;
 }
-#xnote-panel[open] { display: grid; grid-template: auto 1fr / 200px 1fr; }
+#xnote-panel[open] { display: grid; grid-template: auto 1fr / 280px 1fr; }
 #xnote-panel::backdrop { background: rgb(0 0 0 / 0.4); }
-#xnote-panel header {
-  grid-column: 1 / -1; display: flex; align-items: center; gap: 16px;
-  padding: 12px 16px 12px 24px; border-bottom: 1px solid rgb(128 128 128 / 0.2);
-}
-#xnote-panel h2 { margin: 0; font-size: 20px; line-height: 24px; }
-#xnote-panel header label { margin-left: auto; padding: 0; gap: 10px; }
+#xnote-panel svg { width: 20px; height: 20px; flex: none; }
 #xnote-panel button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-#xnote-panel .xnote-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 9999px; }
-#xnote-panel .xnote-close svg { width: 20px; height: 20px; fill: currentColor; }
-#xnote-panel nav { padding: 8px; border-right: 1px solid rgb(128 128 128 / 0.2); overflow-y: auto; }
-#xnote-panel nav button { display: block; width: 100%; padding: 10px 16px; border-radius: 9999px; text-align: left; }
-#xnote-panel :is(nav button, .xnote-close):hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-#xnote-panel nav button[aria-current="true"] { font-weight: 700; background: color-mix(in srgb, currentColor 10%, transparent); }
+#xnote-panel :is(input, textarea):focus-visible, #xnote-panel button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+
+/* The left column: the master switch, the search box and the categories. */
+#xnote-panel .xnote-side { grid-area: 1 / 1 / 3 / 2; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+#xnote-panel .xnote-master { margin: 8px 4px 0; padding: 12px 16px; }
+#xnote-panel .xnote-search { position: relative; margin: 8px 16px; }
+#xnote-panel .xnote-search svg { position: absolute; left: 14px; top: 10px; color: var(--fg2); pointer-events: none; }
+#xnote-panel .xnote-search input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 16px 0 44px; border-radius: 9999px; }
+#xnote-panel nav { flex: 1; overflow-y: auto; padding: 4px 8px 16px; }
+#xnote-panel nav button {
+  display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: calc(100% - 8px); min-height: 44px; margin: 0 4px;
+  padding: 10px 16px 10px 12px; border-radius: 9999px; text-align: start; transition: background-color 0.15s ease-out;
+}
+#xnote-panel nav button:hover { background: var(--hover); }
+#xnote-panel nav button[aria-current="true"] { background: var(--selected); }
+#xnote-panel nav hr { margin: 8px 16px; border: 0; border-top: 1px solid var(--line); }
 /* With xnote off the settings still edit, but read as not in effect. */
-#xnote-panel:has(header input:not(:checked)) :is(nav, main) { opacity: 0.45; }
-#xnote-panel main { padding: 4px 24px 24px; overflow-y: auto; scrollbar-gutter: stable; }
-#xnote-panel h3 { margin: 20px 0 4px; font-size: 13px; line-height: 16px; font-weight: 700; opacity: 0.8; }
-/* Search: every page shows, only the matching rows and their sections. */
-#xnote-panel nav input[type="search"] { box-sizing: border-box; width: 100%; margin-bottom: 8px; border-radius: 9999px; padding: 8px 16px; }
-#xnote-panel main.xnote-searching :is(.xnote-backup, .xnote-miss) { display: none; }
-#xnote-panel .xnote-empty { opacity: 0.6; }
-#xnote-panel section label { border-bottom: 1px solid rgb(128 128 128 / 0.15); }
-#xnote-panel section label:last-child { border-bottom: 0; }
-#xnote-panel label { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; cursor: pointer; }
-#xnote-panel small { display: block; opacity: 0.6; font-size: 13px; }
-/* The count is faded, not the whole line, so the button keeps X blue at full strength. */
-#xnote-panel small.xnote-cache { opacity: 1; }
-#xnote-panel .xnote-cache span { opacity: 0.6; }
+#xnote-panel:has(.xnote-master input:not(:checked)) :is(nav, main) { opacity: 0.45; }
+
+/* The right column: a title bar with the title in the middle, back on the left, close on the right. */
+#xnote-panel header { grid-area: 1 / 2; display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 8px; min-height: 64px; box-sizing: border-box; padding: 12px 16px 4px; }
+#xnote-panel h2 { grid-column: 2; margin: 0; overflow: hidden; font-size: 17px; line-height: 20px; font-weight: 700; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+#xnote-panel header button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 9999px; transition: background-color 0.15s ease-out; }
+#xnote-panel header button:hover { background: var(--hover); }
+#xnote-panel header button[hidden] { display: none; }
+#xnote-panel header button:last-child { grid-column: 3; }
+#xnote-panel main { grid-area: 2 / 2; min-height: 0; padding: 0 8px 24px; overflow-y: auto; scrollbar-gutter: stable; }
+
+/* A group: a grey title, a line above every one but the first. */
+#xnote-panel h3 { margin: 0; padding: 12px 16px 4px; color: var(--fg2); font-size: 13px; line-height: 16px; font-weight: 400; }
+#xnote-panel main > div > h3:not(:first-child) { margin-top: 12px; border-top: 1px solid var(--divider); }
+/* Above a › row the line is its own: the row's round corners would bend it. */
+#xnote-panel main > div > .xnote-drill:not(:first-child, .xnote-drill + .xnote-drill) { position: relative; margin-top: 25px; }
+#xnote-panel main > div > .xnote-drill:not(:first-child, .xnote-drill + .xnote-drill)::before { content: ''; position: absolute; top: -13px; left: -4px; right: -4px; border-top: 1px solid var(--divider); }
+#xnote-panel main > div > h3:not(:first-child) { padding-top: 20px; }
+
+/* A setting: name and explanation on the left, the control on the right; no lines between. */
+#xnote-panel label { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; box-sizing: border-box; padding: 12px 16px; cursor: pointer; }
+#xnote-panel label > span { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
+#xnote-panel small { display: block; color: var(--fg2); font-size: 13px; line-height: 16px; font-weight: 400; }
+#xnote-panel .xnote-empty { padding: 12px 16px; color: var(--fg2); }
 #xnote-panel label > input:first-child { order: 1; }
-#xnote-panel .xnote-cache button { margin-left: 8px; padding: 0; color: rgb(29, 155, 240); font-size: 13px; }
+#xnote-panel .xnote-cache button { margin-left: 8px; padding: 0; color: var(--brand); font-size: 13px; }
 #xnote-panel .xnote-cache button:hover { text-decoration: underline; }
 #xnote-panel .xnote-cache button:disabled { color: inherit; opacity: 0.5; text-decoration: none; cursor: default; }
-#xnote-panel input { flex: none; font: inherit; accent-color: rgb(29, 155, 240); }
-#xnote-panel input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
-#xnote-panel :is(input[type="number"], input[type="text"], input[type="search"]) {
-  padding: 6px 10px; border: 1px solid rgb(128 128 128 / 0.3); border-radius: 8px; background: transparent; color: inherit; }
-#xnote-panel :is(input[type="number"], input[type="text"], input[type="search"]):focus { outline: none; border-color: rgb(29, 155, 240); }
-#xnote-panel input:invalid { border-color: rgb(244, 33, 46); }
+
+/* A row that opens a page: the name, how many of its switches are on, and a ›. */
+#xnote-panel .xnote-drill {
+  display: flex; align-items: center; gap: 16px; box-sizing: border-box; width: calc(100% - 8px); min-height: 44px; margin: 0 4px;
+  padding: 10px 16px 10px 12px; border-radius: 16px; text-align: start; transition: background-color 0.15s ease-out, border-radius 0s;
+}
+#xnote-panel .xnote-drill:hover { background: var(--hover); }
+#xnote-panel .xnote-drill > span:first-child { flex: 1; font-weight: 500; }
+#xnote-panel .xnote-drill > span:nth-child(2) { color: var(--fg2); }
+#xnote-panel .xnote-drill svg { color: var(--fg2); }
+/* A page's rows show behind its row, and all of them while searching. */
+#xnote-panel main:not(.xnote-searching) :is(.xnote-page, .xnote-page-title) { display: none; }
+#xnote-panel main.xnote-searching .xnote-drill { display: none; }
+#xnote-panel main.xnote-searching :is(.xnote-backup, .xnote-miss) { display: none !important; }
+#xnote-panel main > .xnote-opened > :not(.xnote-open) { display: none !important; }
+#xnote-panel main > .xnote-opened > .xnote-open { display: block !important; }
+
+/* X's switch: grey off, brand blue on, a white knob that slides. The checkbox stays a checkbox. */
+#xnote-panel input[type="checkbox"] {
+  appearance: none; position: relative; flex: none; width: 34px; height: 20px; margin: 0; border-radius: 9999px;
+  background: var(--x-neutral-500, gray); cursor: pointer; transition: background-color 0.2s;
+}
+#xnote-panel input[type="checkbox"]::before {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.15); transition: transform 0.2s;
+}
+#xnote-panel input[type="checkbox"]:checked { background: var(--brand); }
+#xnote-panel input[type="checkbox"]:checked::before { transform: translateX(14px); }
+#xnote-panel input[type="checkbox"]:hover { opacity: 0.9; }
+@media (prefers-reduced-motion: reduce) { #xnote-panel input[type="checkbox"], #xnote-panel input[type="checkbox"]::before { transition: none; } }
+
+/* Fields: X's grey filled box, a brand border when in use. */
+#xnote-panel :is(input[type="number"], input[type="text"], input[type="search"], textarea) {
+  flex: none; border: 1px solid transparent; background: var(--hover); color: inherit; font: inherit; outline: none;
+}
+#xnote-panel :is(input[type="number"], input[type="text"], textarea) { padding: 8px 12px; border-radius: 8px; }
+#xnote-panel :is(input, textarea):focus { border-color: var(--brand); background: transparent; }
+#xnote-panel input:invalid { border-color: var(--x-border-destructive, rgb(244, 33, 46)); }
 #xnote-panel input[type="number"] { width: 96px; }
 #xnote-panel label:has(> input[type="text"]) { flex-direction: column; align-items: stretch; gap: 8px; cursor: default; }
 #xnote-panel input[type="text"] { box-sizing: border-box; width: 100%; }
-#xnote-panel details { font-size: 13px; }
-#xnote-panel summary { width: max-content; opacity: 0.6; cursor: pointer; }
+#xnote-panel details { padding: 0 16px 12px; font-size: 13px; }
+#xnote-panel label details { padding: 0; }
+#xnote-panel summary { width: max-content; color: var(--fg2); cursor: pointer; }
 #xnote-panel details dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 0; }
 #xnote-panel details :is(dt, dd) { margin: 0; }
 #xnote-panel details dt { font-family: ui-monospace, Menlo, monospace; }
-#xnote-panel [role="status"] { margin: 16px 0 0; color: rgb(244, 33, 46); }
-#xnote-panel textarea { box-sizing: border-box; width: 100%; height: 160px; margin-top: 8px; padding: 8px; resize: vertical;
-  border: 1px solid rgb(128 128 128 / 0.3); border-radius: 8px; background: transparent; color: inherit; font: 12px/16px ui-monospace, Menlo, monospace; }
-#xnote-panel .xnote-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-#xnote-panel .xnote-actions button { padding: 6px 16px; border: 1px solid rgb(128 128 128 / 0.4); border-radius: 9999px; font-weight: 700; }
-#xnote-panel .xnote-actions button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-#xnote-panel .xnote-actions output { font-size: 13px; opacity: 0.7; }
+#xnote-panel [role="status"] { margin: 0; padding: 12px 16px; color: var(--x-border-destructive, rgb(244, 33, 46)); }
+#xnote-panel textarea { box-sizing: border-box; width: 100%; height: 160px; margin-top: 8px; resize: vertical; font: 12px/16px ui-monospace, Menlo, monospace; }
+#xnote-panel .xnote-backup > small { padding: 0 16px; }
+#xnote-panel .xnote-backup > textarea { width: calc(100% - 32px); margin: 8px 16px 0; }
+#xnote-panel .xnote-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; }
+#xnote-panel .xnote-actions button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 9999px; font-weight: 700; }
+#xnote-panel .xnote-actions button:hover { background: var(--hover); }
+#xnote-panel .xnote-actions output { color: var(--fg2); font-size: 13px; }
 `
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string) {
@@ -355,48 +421,85 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
 
   const dialog = el('dialog')
   dialog.id = 'xnote-panel'
+  dialog.setAttribute('aria-label', t('settings'))
   // A click on the backdrop lands on the dialog element itself.
   dialog.addEventListener('click', (event) => event.target === dialog && dialog.close())
+  const iconButton = (label: MessageKey, icon: XIcon, run: () => void) => {
+    const button = el('button')
+    button.type = 'button'
+    button.innerHTML = xIcon(icon)
+    button.setAttribute('aria-label', t(label))
+    button.addEventListener('click', run)
+    return button
+  }
 
-  // The master switch stays in sight whichever category is open.
-  const header = el('header')
-  // X's own close icon: the "×" character sits off centre in most fonts.
-  const close = el('button')
-  close.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${CLOSE_ICON}"/></svg>`
-  close.className = 'xnote-close'
-  close.setAttribute('aria-label', t('close'))
-  close.addEventListener('click', () => dialog.close())
-  const heading = el('h2', t('settings'))
-  heading.id = 'xnote-panel-title'
-  dialog.setAttribute('aria-labelledby', heading.id)
-  header.append(heading, row(store, 'enabled'), close)
-
+  // Left: the master switch stays in sight whichever category is open; then search and the categories.
+  // Not an <aside>: beside a <main> it would match X's right sidebar, which xnote's rules hide.
+  const aside = el('div')
+  aside.className = 'xnote-side'
+  const master = row(store, 'enabled')
+  master.classList.add('xnote-master')
+  const search = el('input')
+  search.type = 'search'
+  search.placeholder = t('searchSettings')
+  search.setAttribute('aria-label', t('searchSettings'))
+  const searchBox = el('div')
+  searchBox.className = 'xnote-search'
+  searchBox.innerHTML = xIcon('icon-search')
+  searchBox.append(search)
   const nav = el('nav')
   nav.setAttribute('aria-label', t('settings'))
+  aside.append(master, searchBox, nav)
+
+  // Right: the title bar, then the page.
+  const header = el('header')
+  const heading = el('h2')
+  const back = iconButton('back', 'icon-arrow-left', () => show(current))
+  header.append(back, heading, iconButton('close', 'icon-close-md', () => dialog.close()))
   const main = el('main')
   const empty = el('p', t('noMatch'))
   empty.className = 'xnote-empty'
   empty.hidden = true
   main.append(notice, empty)
-  const search = el('input')
-  search.type = 'search'
-  search.placeholder = t('searchSettings')
-  search.setAttribute('aria-label', t('searchSettings'))
-  nav.append(search)
-  const pages = categories.map(({ title, sections }, index) => {
+
+  const pages = categories.map(({ title, icon, sections }, index) => {
     const page = el('div')
+    // The pages go after the rest, so the rows that open them stand together.
+    const behind: HTMLElement[] = []
     for (const section of sections) {
-      if (section.title) page.append(el('h3', t(section.title)))
+      const heading3 = section.title ? el('h3', t(section.title)) : null
       const box = el('section')
       box.append(...section.keys.map((key) => row(store, key, cache)))
+      if (section.page && section.title) {
+        // A row that opens the section as a page, with how many of its switches are on.
+        const open = el('button')
+        open.type = 'button'
+        open.className = 'xnote-drill'
+        const count = el('span')
+        open.append(el('span', t(section.title)), count)
+        open.insertAdjacentHTML('beforeend', xIcon('icon-chevron-right-md'))
+        const switches = section.keys.filter((key) => typeof defaults[key] === 'boolean')
+        store.subscribe((values) => (count.textContent = `${switches.filter((key) => values[key]).length} / ${switches.length}`))
+        open.addEventListener('click', () => openPage(page, box, section.title!))
+        heading3!.className = 'xnote-page-title'
+        box.className = 'xnote-page'
+        page.append(open)
+        behind.push(heading3!, box)
+        continue
+      }
+      if (heading3) page.append(heading3)
       page.append(box)
     }
+    page.append(...behind)
     if (title === 'catBackup') {
       page.className = 'xnote-backup'
       page.append(...backup(store))
+      nav.append(el('hr')) // apart from the settings, as X sets off its own last group
     }
-    const tab = el('button', t(title))
+    const tab = el('button')
     tab.type = 'button'
+    tab.innerHTML = xIcon(icon)
+    tab.append(t(title))
     tab.addEventListener('click', () => show(index))
     // Up and down arrows move between the categories, as in a list of tabs.
     tab.addEventListener('keydown', (event) => {
@@ -409,14 +512,28 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
     })
     nav.append(tab)
     main.append(page)
-    return { tab, page }
+    return { tab, page, title }
   })
   let current = 0
+  const closePage = () => {
+    for (const node of main.querySelectorAll('.xnote-opened, .xnote-open')) node.classList.remove('xnote-opened', 'xnote-open')
+    back.hidden = true
+  }
+  const openPage = (page: HTMLElement, box: HTMLElement, title: MessageKey) => {
+    page.classList.add('xnote-opened')
+    box.classList.add('xnote-open')
+    heading.textContent = t(title)
+    back.hidden = false
+    main.scrollTop = 0
+    back.focus({ focusVisible: false } as FocusOptions)
+  }
   const show = (index: number) => {
     current = index
+    closePage()
     search.value = ''
     main.classList.remove('xnote-searching')
     empty.hidden = true
+    heading.textContent = t(pages[index].title)
     pages.forEach(({ tab, page }, other) => {
       tab.setAttribute('aria-current', String(other === index))
       page.hidden = other !== index
@@ -427,6 +544,8 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
   search.addEventListener('input', () => {
     const query = search.value.trim().toLowerCase()
     if (!query) return show(current)
+    closePage()
+    heading.textContent = t('settings')
     main.classList.add('xnote-searching')
     let found = false
     for (const { tab, page } of pages) {
@@ -449,7 +568,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
     main.scrollTop = 0
   })
 
-  dialog.append(header, nav, main)
+  dialog.append(aside, header, main)
   document.body.append(dialog)
   return dialog
 }
@@ -465,14 +584,10 @@ export function installPanel(store: Store, getNotice: () => MessageKey | null, c
     const message = getNotice()
     notice.hidden = !message
     notice.textContent = message ? t(message) : ''
-    // Follow X's current theme: X writes its colors on <body>.
-    const theme = getComputedStyle(document.body)
-    dialog.style.background = theme.backgroundColor
-    dialog.style.color = theme.color
     dialog.showModal()
     // showModal focuses the first control, the master switch, where a stray Space would turn xnote off.
-    const tab = dialog.querySelector<HTMLElement>('nav [aria-current="true"]') ?? dialog.querySelector('nav input')
-    tab?.focus()
+    const tab = dialog.querySelector<HTMLElement>('nav [aria-current="true"]') ?? dialog.querySelector('.xnote-side input[type="search"]')
+    tab?.focus({ focusVisible: false } as FocusOptions)
   }
 
   // The entry is a clone of X's "More" button, so it gets X's own look, hover and width from its classes.
