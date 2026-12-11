@@ -117,6 +117,7 @@ const hints: Partial<Record<keyof Settings, MessageKey>> = {
   hideSideOther: 'hideSideOtherHint',
   hideSubscribeButton: 'hideSubscribeButtonHint',
   hideExploreOther: 'hideExploreOtherHint',
+  hideExploreTrends: 'hideExploreTrendsHint',
   hideGrokExplain: 'hideGrokExplainHint',
   hideGrokImagine: 'hideGrokImagineHint',
 }

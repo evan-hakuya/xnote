@@ -16,7 +16,6 @@ export function kindsOf(entryId: string, post: PostFacts | null) {
   if (/who-to-(follow|subscribe)|community-to-join|suggest/i.test(entryId)) kinds.push('suggest')
   if (/messageprompt|inlineprompt|relevanceprompt/i.test(entryId)) kinds.push('prompt')
   if (/tweetdetailrelatedtweets/i.test(entryId)) kinds.push('more')
-  if (/^trends?-|^frame-.*trending/i.test(entryId)) kinds.push('trend') // on Explore
   if (post?.retweet) kinds.push('retweet')
   // shortcut: the typenames of a quote X will not show are a guess from the old API; check them when one turns up.
   if (/Tombstone|Unavailable/.test(post?.quotedType ?? '')) kinds.push('tombstone')

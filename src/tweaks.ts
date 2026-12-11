@@ -48,7 +48,10 @@ const SIDE_PEOPLE = `:has(${PERSON})`
 const SIDE_FILTERS = ':has(a[href^="/search-advanced"])'
 
 // Explore: the tabs under the search box, then a list of trends, people and other entries.
-const EXPLORE_ITEM = `html.xnote-explore ${TIMELINE_ITEM}`
+// The switches for entries are for the first tab, a mix of everything: each other tab is one kind
+// and has its own switch, so once shown it shows in full.
+const EXPLORE_ITEM = `html.xnote-explore-mix ${TIMELINE_ITEM}`
+const TREND = ':has(a[href*="src=trend_click"])' // a link, so trends are gone before the marks of filters.ts come
 const exploreTab = (name: string) => hide(`html.xnote-explore main [role="tab"][href="/explore/tabs/${name}"]`)
 
 const rules: Partial<Record<Switch, string>> = {
@@ -141,9 +144,9 @@ svg > use[href="#icon-verified-premium-color"] { display: none; }`,
   hideExploreTabNews: exploreTab('news'),
   hideExploreTabSports: exploreTab('sports'),
   hideExploreTabEntertainment: exploreTab('entertainment'),
-  hideExploreTrends: hide(`${EXPLORE_ITEM}[data-xnote~="trend"]`),
+  hideExploreTrends: hide(`${EXPLORE_ITEM}${TREND}`),
   hideExplorePeople: hide(`${EXPLORE_ITEM}[data-xnote~="suggest"]`),
-  hideExploreOther: hide(`${EXPLORE_ITEM}:not([data-xnote~="trend"], [data-xnote~="suggest"])`),
+  hideExploreOther: hide(`${EXPLORE_ITEM}:not(${TREND}, [data-xnote~="suggest"])`),
   // The labels get the page's base font size and the normal weight; the xnote entry is a copy, so it too.
   navNormalFont: `${NAV} span[data-label] { font-size: 1rem !important; font-weight: normal !important; }`,
   menuNormalFont: '[data-slot="xds-menu-item"] { font-weight: normal !important; }',
@@ -170,7 +173,7 @@ export const SIDE_PARTS: Switch[] = ['hideSideSearch', 'hideSidePremium', 'hideS
 // asking for more entries because none takes any space, and the sidebar's column.
 const together: [Switch[], string][] = [
   [['hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment'], hide('html.xnote-explore main [data-top-chrome]:has([role="tablist"])')],
-  [['hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'], hide('html.xnote-explore main:not(dialog *) section')], // the settings window has a <main> too
+  [['hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'], hide('html.xnote-explore-mix main:not(dialog *) section')], // the settings window has a <main> too
   // The main column takes the sidebar's place, as on a masonry page (masonry.ts).
   [SIDE_PARTS, `
 body > div:has(main ~ aside) { --x-main-column-width: 100% !important; }
@@ -202,5 +205,9 @@ export function installTweaks(store: Store) {
     style.textContent = [...on.map((key) => rules[key]), ...whole, quotes].join('\n')
   })
 
-  onPageChange(() => document.documentElement.classList.toggle('xnote-explore', location.pathname.startsWith('/explore')))
+  onPageChange(() => {
+    const root = document.documentElement.classList
+    root.toggle('xnote-explore', location.pathname.startsWith('/explore'))
+    root.toggle('xnote-explore-mix', /^\/explore(\/tabs\/for_you)?\/?$/.test(location.pathname))
+  })
 }
