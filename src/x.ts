@@ -16,7 +16,8 @@ export const SIDEBAR = ':has(> main) > aside'
 export const icon = (name: string) => `svg[data-icon="${name}"]`
 
 // Posts
-export const POST = '[role="link"][data-href*="/status/"]'
+// X's newer builds mark it an article, the older ones a link; both are served for now.
+export const POST = ':is([role="link"], [role="article"])[data-href*="/status/"]'
 /** A post that a post quotes. A long-form article embeds posts too, and those are not quotes. */
 export const QUOTE = `${POST} ${POST}:not([data-article-part] *)`
 /** The post that a post page is about. */

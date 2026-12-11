@@ -112,7 +112,7 @@ html.xnote-sheet ${PAGE_HEADER} { top: ${TOP} !important; }
 const INTERACTIVE = 'a, button, input, textarea, video, [role="button"]'
 const BUTTONS = 'button, a, [role="button"]'
 // The parts of a post that do something on a click, for clicks on the cover's copy.
-const PARTS = 'a[href], [role="link"], button'
+const PARTS = 'a[href], [role="link"], [role="article"][data-href], button'
 const CLOSE_ICON = 'M10.59 12 4.54 5.96l1.42-1.42L12 10.59l6.04-6.05 1.42 1.42L13.41 12l6.05 6.04-1.42 1.42L12 13.41l-6.04 6.05-1.42-1.42L10.59 12z'
 const HIDE_ICON = 'M11.59 12L3.54 3.96l1.42-1.42L14.41 12l-9.45 9.46-1.42-1.42L11.59 12zm7 0l-8.05-8.04 1.42-1.42L21.41 12l-9.45 9.46-1.42-1.42L18.59 12z'
 const SHOW_ICON = 'M12.04 2.54l1.42 1.42L5.41 12l8.05 8.04-1.42 1.42L2.59 12l9.45-9.46zm7 0l1.42 1.42L12.41 12l8.05 8.04-1.42 1.42L9.59 12l9.45-9.46z'
