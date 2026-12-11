@@ -68,13 +68,16 @@ export const defaults = {
   shareHideReplies: '', // '', 'on' or 'off': '' follows hideThreadReplies
   shareHideQuote: '', // '', 'on' or 'off': '' follows hideQuotes
   articleTocPinned: false, // the contents of an article on the cover stay open; set by its pin
-  hideUpsells: true,
   hideSideSearch: false,
+  hideSidePremium: true,
   hideSideTrends: true,
   hideSidePeople: true,
   hideSideFilters: true,
   hideSideFooter: true,
   hideSideOther: true,
+  hideSubscribeButton: true,
+  hideVerifiedCallout: true,
+  hideAnalyticsNav: true,
   birdLogo: true,
   mediaGrid: true,
   navNormalFont: true,
@@ -102,11 +105,14 @@ export type Store = ReturnType<typeof createStore>
 
 const KEY = 'xnote:settings'
 
-/** Every part of Grok that has a switch; "Hide Grok" in the settings window sets them all at once. */
-export const GROK = ['hideGrokNav', 'hideGrokDock', 'hideGrokExplain', 'hideGrokImagine', 'hideGrokOffers'] as const
+/** The master switches of the settings window, which are no settings themselves: each sets these at once. */
+export const GROUPS = {
+  hideGrok: ['hideGrokNav', 'hideGrokDock', 'hideGrokExplain', 'hideGrokImagine', 'hideGrokOffers'],
+  hideUpsells: ['hideSidePremium', 'hideSubscribeButton', 'hideVerifiedCallout', 'hideAnalyticsNav'],
+} as const
 // Switches of v0.5 and before that became several: their stored value goes to each of the new ones.
 const SPLIT: Record<string, readonly (keyof Settings)[]> = {
-  hideGrok: GROK,
+  ...GROUPS,
   hideSidebarContent: ['hideSideTrends', 'hideSidePeople', 'hideSideFilters', 'hideSideFooter', 'hideSideOther'],
   hideExplore: ['hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment', 'hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'],
 }

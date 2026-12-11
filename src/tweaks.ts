@@ -92,14 +92,12 @@ const rules: Partial<Record<Switch, string>> = {
   hideLikeButton: button('like'),
   hideBookmarkButton: button('bookmark'),
   hideShareButton: button('share'),
-  hideUpsells: hide(
-    `${MENU} a[href="/i/account_analytics"]`,
-    'header a[href^="/i/premium_sign_up"]', // "Subscribe" next to the page title
-    `aside section${SIDE_PREMIUM}`,
-    '[data-slot="xds-callout"]:has(a[href^="/i/premium_sign_up"])', // "Get verified" on a profile
-  ),
+  hideAnalyticsNav: hide(`${MENU} a[href="/i/account_analytics"]`),
+  hideSubscribeButton: hide('header a[href^="/i/premium_sign_up"]'), // next to the page title
+  hideVerifiedCallout: hide('[data-slot="xds-callout"]:has(a[href^="/i/premium_sign_up"])'), // "Get verified" on a profile
   // Not while the search popup of dock.ts borrows the box.
   hideSideSearch: hide(`html:not(.xnote-spotlight) ${SIDEBAR} div:has(> section, > nav) > div:has(form[role="search"])`),
+  hideSidePremium: hide(`aside section${SIDE_PREMIUM}`),
   hideSideTrends: hide(`aside section${SIDE_TRENDS}`),
   hideSidePeople: hide(`aside section${SIDE_PEOPLE}`),
   hideSideFilters: hide(`aside section${SIDE_FILTERS}`),
@@ -165,8 +163,8 @@ div:has(> ${CAROUSEL}) { margin-inline: 0 !important; }
 div:has(> div > ${CAROUSEL}) > :not(div) { display: none !important; }`,
 }
 
-// Every part of the sidebar; its Premium box goes with the other upsells.
-export const SIDE_PARTS: Switch[] = ['hideSideSearch', 'hideSideTrends', 'hideSidePeople', 'hideSideFilters', 'hideSideFooter', 'hideSideOther', 'hideUpsells']
+/** Every part of the sidebar. */
+export const SIDE_PARTS: Switch[] = ['hideSideSearch', 'hideSidePremium', 'hideSideTrends', 'hideSidePeople', 'hideSideFilters', 'hideSideFooter', 'hideSideOther']
 
 // When every part is hidden, what held them goes too: a lone tab, a list that would keep
 // asking for more entries because none takes any space, and the sidebar's column.

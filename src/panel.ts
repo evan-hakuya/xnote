@@ -1,7 +1,7 @@
 import { t, type MessageKey } from './i18n.ts'
 import { onPageChange } from './page.ts'
 import type { ResumeSwitch } from './resume.ts'
-import { defaults, GROK, type Settings, type Store } from './settings.ts'
+import { defaults, GROUPS, type Settings, type Store } from './settings.ts'
 import { MORE } from './x.ts'
 import { xIcon, type XIcon } from './x-icons.ts'
 
@@ -74,18 +74,19 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
       {
         title: 'subNavMore',
         page: true,
-        keys: ['hideListsNav', 'hideCommunitiesNav', 'hideBusinessNav', 'hideAdsNav', 'hideSpacesNav', 'hideJobsNav', 'hideMoneyNav'],
+        keys: ['hideListsNav', 'hideCommunitiesNav', 'hideBusinessNav', 'hideAdsNav', 'hideAnalyticsNav', 'hideSpacesNav', 'hideJobsNav', 'hideMoneyNav'],
       },
-      { title: 'subSidebar', page: true, keys: ['hideSideSearch', 'hideSideTrends', 'hideSidePeople', 'hideSideFilters', 'hideSideFooter', 'hideSideOther'] },
+      { title: 'subSidebar', page: true, keys: ['hideSideSearch', 'hideSidePremium', 'hideSideTrends', 'hideSidePeople', 'hideSideFilters', 'hideSideFooter', 'hideSideOther'] },
       {
         title: 'subExplore',
         page: true,
         keys: ['hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment', 'hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'],
       },
       { title: 'subDock', page: true, keys: ['dockSearch', 'dockTop', 'dockRefresh', 'hideGrokDock', 'hideChatDrawer'] },
+      { title: 'subPageTop', keys: ['hideSubscribeButton', 'hideVerifiedCallout'] },
     ],
   },
-  { title: 'catPromo', icon: 'icon-megaphone', sections: [{ keys: ['hideUpsells'] }] }, // after grokRow()
+  { title: 'catPromo', icon: 'icon-megaphone', sections: [{ keys: [] }] }, // filled by groupRow()
   {
     title: 'catLook',
     icon: 'icon-settings-slider',
@@ -114,6 +115,7 @@ const hints: Partial<Record<keyof Settings, MessageKey>> = {
   sheetCollapse: 'sheetCollapseHint',
   hideSidePeople: 'hideSidePeopleHint',
   hideSideOther: 'hideSideOtherHint',
+  hideSubscribeButton: 'hideSubscribeButtonHint',
   hideExploreOther: 'hideExploreOtherHint',
   hideGrokExplain: 'hideGrokExplainHint',
   hideGrokImagine: 'hideGrokImagineHint',
@@ -346,19 +348,20 @@ function placeholders() {
   return details
 }
 
-/** "Hide all of Grok": no setting of its own, it sets every Grok switch. In the middle when only some are on. */
-function grokRow(store: Store) {
+/** A master switch, such as "Hide all of Grok": no setting of its own, it sets every switch of its group. In the middle when only some are on. */
+function groupRow(store: Store, group: keyof typeof GROUPS) {
+  const keys: readonly KeysOf<boolean>[] = GROUPS[group]
   const label = el('label')
-  label.className = 'xnote-grok'
-  const text = el('span', t('hideGrok'))
-  text.append(el('small', t('hideGrokHint')))
+  label.dataset.group = group
+  const text = el('span', t(group))
+  text.append(el('small', t(`${group}Hint`)))
   const input = el('input')
   input.type = 'checkbox' // without the switch role, which has no mixed state
-  input.addEventListener('change', () => store.setAll(Object.fromEntries(GROK.map((key) => [key, input.checked]))))
+  input.addEventListener('change', () => store.setAll(Object.fromEntries(keys.map((key) => [key, input.checked]))))
   store.subscribe((values) => {
-    const on = GROK.filter((key) => values[key]).length
-    input.checked = on === GROK.length
-    input.indeterminate = on > 0 && on < GROK.length
+    const on = keys.filter((key) => values[key]).length
+    input.checked = on === keys.length
+    input.indeterminate = on > 0 && on < keys.length
   })
   label.append(text, input)
   return label
@@ -525,7 +528,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
       page.append(box)
     }
     page.append(...behind)
-    if (title === 'catPromo') page.querySelector('section')!.prepend(grokRow(store))
+    if (title === 'catPromo') page.querySelector('section')!.append(groupRow(store, 'hideGrok'), groupRow(store, 'hideUpsells'))
     if (title === 'catBackup') {
       page.className = 'xnote-backup'
       page.append(...backup(store))

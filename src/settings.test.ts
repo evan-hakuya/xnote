@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createStore, defaults, GROK } from './settings.ts'
+import { createStore, defaults, GROUPS } from './settings.ts'
 
 function fakeStorage(initial?: string) {
   const data = new Map<string, string>()
@@ -49,9 +49,10 @@ test('imports exported settings and rejects anything else', () => {
 })
 
 test('a switch that became several passes its old value on, once', () => {
-  const storage = fakeStorage('{"hideGrok":true,"hideExplore":false,"hideSidebarContent":false}')
+  const storage = fakeStorage('{"hideGrok":true,"hideUpsells":false,"hideExplore":false,"hideSidebarContent":false}')
   const store = createStore(storage)
-  assert.ok(GROK.every((key) => store.get()[key]))
+  assert.ok(GROUPS.hideGrok.every((key) => store.get()[key]))
+  assert.ok(GROUPS.hideUpsells.every((key) => !store.get()[key]))
   assert.equal(store.get().hideExploreTrends, false)
   assert.equal(store.get().hideSideFooter, false)
   store.set('hideGrokNav', false)
