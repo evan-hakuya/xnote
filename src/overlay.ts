@@ -13,8 +13,9 @@ const TOP = `${(100 - POP.vh) / 2}vh`
 const WIDTH = `min(${POP.width}px, ${POP.vw}vw)`
 
 // X's media viewer is a full-window modal with this layout; xnote makes it the popup.
-// :has() cannot hold another :has().
-const VIEWPORT = '[data-slot="xds-modal-viewport"]:has(> * > * > [role="dialog"] [data-theme="dark"] [data-engagement-action])'
+// :has() cannot hold another :has(). Known from its first frame by the black surface and its dark
+// part: the media and the post's buttons come only once the post has loaded, till then it was full-window.
+const VIEWPORT = '[data-slot="xds-modal-viewport"]:has(> * > * > [role="dialog"][class*="bg-black"] [data-theme="dark"])'
 const CSS = `
 html.xnote-overlay ${VIEWPORT} { pointer-events: auto !important; justify-content: center !important; align-items: center !important; background: rgb(0 0 0 / 0.55); }
 html.xnote-overlay ${VIEWPORT} > * > * > [role="dialog"], dialog.xnote-media-preview {
