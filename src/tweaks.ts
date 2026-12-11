@@ -93,6 +93,12 @@ const rules: Partial<Record<Switch, string>> = {
 :root:root { --x-btn-primary: var(--x-btn-brand) !important; --x-btn-primary-hover: var(--x-btn-brand-hover) !important; --x-btn-primary-pressed: var(--x-btn-brand-pressed) !important; }
 .bg-btn-primary { color: #fff !important; }
 ${icon('icon-logo-x')} path { fill: ${BLUE}; d: path("${BIRD_LOGO}"); }
+/* X's newer navigation draws its logo from clipped squares, not one path: drawn over as a mask. */
+a[href="/home"] > svg[viewBox="0 0 240 240"]:has(clipPath) > * { display: none; }
+a[href="/home"] > svg[viewBox="0 0 240 240"]:has(clipPath) {
+  background: ${BLUE};
+  mask: url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${BIRD_LOGO}"/></svg>`)}") center / contain no-repeat;
+}
 ${icon('icon-home-fill')} path { d: path("${BIRD_HOME[0]}"); }
 ${icon('icon-home')} path { d: path("${BIRD_HOME[1]}"); }
 ${COMPOSE} svg path:first-child { d: path("${BIRD_COMPOSE}"); fill-rule: nonzero; clip-rule: nonzero; }
