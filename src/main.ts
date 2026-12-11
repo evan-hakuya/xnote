@@ -10,6 +10,7 @@ import { installDock } from './dock.ts'
 import { installNavToggle } from './navtoggle.ts'
 import { installShareImage } from './share-image.ts'
 import { installPageToc } from './toc.ts'
+import { installSelfTest } from './selftest.ts'
 import { createStore } from './settings.ts'
 import { installTweaks } from './tweaks.ts'
 import { keepRootClasses } from './page.ts'
@@ -34,3 +35,4 @@ installNavToggle(store)
 installShareImage(store)
 installMediaDownload(store)
 installPageToc(store)
+installSelfTest(store, masonry.isBroken)

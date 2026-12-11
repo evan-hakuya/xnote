@@ -1,6 +1,7 @@
 const messages = {
   en: {
     settings: 'xnote settings',
+    selfTest: 'xnote self-check',
     close: 'Close',
     shareImage: 'Show "Share as image" in the post menu',
     shareAsImage: 'Share as image',
@@ -177,6 +178,7 @@ const messages = {
   },
   'zh-Hans': {
     settings: 'xnote 设置',
+    selfTest: 'xnote 自检',
     close: '关闭',
     shareImage: '帖子菜单中显示「分享为图片」',
     shareAsImage: '分享为图片',
@@ -353,6 +355,7 @@ const messages = {
   },
   'zh-Hant': {
     settings: 'xnote 設定',
+    selfTest: 'xnote 自檢',
     close: '關閉',
     shareImage: '貼文選單中顯示「分享為圖片」',
     shareAsImage: '分享為圖片',
