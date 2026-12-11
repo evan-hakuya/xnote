@@ -59,12 +59,15 @@ export const MENU_TRIGGER = '[data-slot="xds-menu-trigger"][aria-haspopup="menu"
 export const MENU = '[role="menu"][data-slot="xds-menu-content"]'
 export const MENU_ITEM = '[role="menuitem"][data-slot="xds-menu-item"]'
 
-/** The post whose ··· menu `menu` is: the menu names its trigger. */
+/** The ··· button of the post whose menu `menu` is: the menu names its trigger. Repost and Share, in the row of buttons, open menus too. */
 export function menuTrigger(menu: Element) {
   const id = menu.getAttribute('aria-labelledby')
   const trigger = id ? document.getElementById(id) : null
-  return trigger?.matches(MENU_TRIGGER) && trigger.closest(POST) ? trigger : null
+  return trigger?.matches(MENU_TRIGGER) && menuPost(trigger) && !trigger.closest(ACTIONS) ? trigger : null
 }
+
+/** The post a ··· button belongs to. The post of a post page has no mark of its own. */
+export const menuPost = (trigger: Element) => trigger.closest<HTMLElement>(`${POST}, ${FOCAL}`)
 
 // The timeline
 export const TIMELINE_ITEM = 'main ul > li[data-index]'
@@ -191,9 +194,11 @@ export function readPost(source: Source, restId: string): Post | null {
   }
 }
 
-/** The rest_id of the post an element is in, from its link. */
+/** The rest_id of the post an element is in, from its link, or from the address for the post of a post page. */
 export function postId(element: Element) {
-  return element.closest(POST)?.getAttribute('data-href')?.match(/\/status\/(\d+)/)?.[1] ?? null
+  const post = element.closest(POST)
+  const path = post ? post.getAttribute('data-href') : element.closest(FOCAL) && location.pathname
+  return path?.match(/\/status\/(\d+)/)?.[1] ?? null
 }
 
 /** The timeline entry behind a list item: X's `item` prop, one fiber up. */

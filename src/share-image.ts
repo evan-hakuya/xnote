@@ -4,7 +4,7 @@ import { cloneMenuItem } from './media-download.ts'
 import { entityMedia } from './media-preview.ts'
 import { addStyle, onPageChange } from './page.ts'
 import type { Store } from './settings.ts'
-import { ACTIONS, action, COMPOSE, icon, MEDIA_TILE, MENU, MENU_ITEM, menuTrigger, POST, postId, QUOTE, readPost, relaySource, TIMELINE_ITEM, VIEWS } from './x.ts'
+import { ACTIONS, action, COMPOSE, icon, MEDIA_TILE, MENU, MENU_ITEM, menuPost, menuTrigger, POST, postActions, postId, QUOTE, readPost, relaySource, TIMELINE_ITEM, VIEWS } from './x.ts'
 
 // "Share as image": a post's ··· menu opens a window with a copy of the post on the left and its
 // options on the right. The copy is X's own DOM; modern-screenshot turns it into a PNG.
@@ -231,6 +231,15 @@ function open(store: Store, source: HTMLElement) {
   }
   const sourceCopy = (values: ReturnType<Store['get']>, grid: boolean) => {
     const copy = source.cloneNode(true) as HTMLElement
+    // The post of a post page has no mark; the rules for quotes and media need one.
+    // It also holds what is no part of the post: below its buttons, the user's own reply box.
+    if (!copy.matches(POST)) {
+      copy.setAttribute('role', 'article')
+      copy.dataset.href = permalink
+      copy.style.padding = '12px 16px'
+      copy.querySelector('.xnote-show-more')?.remove()
+      for (let node = postActions(copy); node && node !== copy; node = node.parentElement) while (node.nextSibling) node.nextSibling.remove()
+    }
     const block = mediaBlock(copy)
     if (block && several && (values.shareAllImages || grid)) {
       // shortcut: with the grid off the copy keeps what X drew, a carousel or X's own grid; draw a carousel if that matters
@@ -388,7 +397,7 @@ export function installShareImage(store: Store) {
     if (!store.get().enabled || !store.get().shareImage) return
     const menu = document.querySelector(MENU)
     const caret = menu && (menuTrigger(menu) as HTMLElement | null)
-    const post = caret?.closest<HTMLElement>(POST)
+    const post = caret && menuPost(caret)
     if (!menu || !caret || !post) return
     const items = [...menu.querySelectorAll(`${MENU_ITEM}:not(.xnote-share-item):not(.xnote-dl-item)`)]
     const last = items.at(-1)
