@@ -111,12 +111,23 @@ function read(storage: Pick<Storage, 'getItem'>): Settings {
 export function createStore(storage: Pick<Storage, 'getItem' | 'setItem'>) {
   const values = read(storage)
   const listeners = new Set<(values: Settings) => void>()
+  const notify = () => { for (const listener of listeners) listener(values) }
   const save = () => {
     storage.setItem(KEY, JSON.stringify(values))
-    for (const listener of listeners) listener(values)
+    notify()
   }
   return {
     get: () => values,
+    /** Applies `changes` for a while without saving them, as the self-check does; returns the undo. */
+    trial(changes: Partial<Settings>) {
+      const before = { ...values }
+      Object.assign(values, changes)
+      notify()
+      return () => {
+        Object.assign(values, before)
+        notify()
+      }
+    },
     set<K extends keyof Settings>(key: K, value: Settings[K]) {
       values[key] = value
       save()

@@ -26,7 +26,7 @@ const entry = (kind: string) => `${TIMELINE_ITEM}[data-xnote~="${kind}"]`
 const marked = (kind: string) => hide(entry(kind))
 const BLUE = 'var(--x-btn-brand, #1d9bf0)'
 // The slides of X's carousel of a post's media, when there are several.
-const CAROUSEL = 'div:has(> div > div > div > a[data-engagement-action="media"]):has(> :nth-child(2))'
+export const CAROUSEL = 'div:has(> div > div > div > a[data-engagement-action="media"]):has(> :nth-child(2))'
 
 type Switch = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
 
@@ -140,6 +140,16 @@ ${CAROUSEL} a[data-engagement-action="media"] { height: 100%; }
 ${CAROUSEL} :is(img, video) { width: 100% !important; height: 100% !important; object-fit: cover !important; }
 div:has(> ${CAROUSEL}) { margin-inline: 0 !important; }
 div:has(> div > ${CAROUSEL}) > :not(div) { display: none !important; }`,
+}
+
+/** The switches that only hide things, with what each hides: for the self-check. */
+export function hideSelectors() {
+  const found: Partial<Record<Switch, string[]>> = {}
+  for (const [key, css] of Object.entries(rules) as [Switch, string][]) {
+    const match = /^([^{}]+)\{ display: none !important; \}$/.exec(css)
+    if (match) found[key] = match[1]!.split(',\n').map((selector) => selector.trim())
+  }
+  return found
 }
 
 export function installTweaks(store: Store) {
