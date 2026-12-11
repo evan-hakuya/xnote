@@ -19,8 +19,9 @@ const ICON =
 type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings]
 
 // The settings by what they change on X: a category on the left, its sections on the right. A long
-// section is a page of its own, behind a row with a ›, as X's settings do.
-type Section = { title?: MessageKey; keys: Exclude<keyof Settings, 'enabled'>[]; page?: true }
+// section is a page of its own, behind a row with a ›, as X's settings do. `part` sets off the rows
+// of a page from one key on, under a line and a title.
+type Section = { title?: MessageKey; keys: Exclude<keyof Settings, 'enabled'>[]; page?: true; part?: { from: keyof Settings; title: MessageKey } }
 // Each category wears the icon of X that says the same; Appearance is X's own.
 const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
   {
@@ -80,7 +81,8 @@ const categories: { title: MessageKey; icon: XIcon; sections: Section[] }[] = [
       {
         title: 'subExplore',
         page: true,
-        keys: ['hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment', 'hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'],
+        keys: ['hideExploreTabExplore', 'hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment', 'hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'],
+        part: { from: 'hideExploreTrends', title: 'subExploreMix' },
       },
       { title: 'subDock', page: true, keys: ['dockSearch', 'dockTop', 'dockRefresh', 'hideGrokDock', 'hideChatDrawer'] },
       { title: 'subPageTop', keys: ['hideSubscribeButton', 'hideVerifiedCallout'] },
@@ -117,7 +119,7 @@ const hints: Partial<Record<keyof Settings, MessageKey>> = {
   hideSideOther: 'hideSideOtherHint',
   hideSubscribeButton: 'hideSubscribeButtonHint',
   hideExploreOther: 'hideExploreOtherHint',
-  hideExploreTrends: 'hideExploreTrendsHint',
+  hideExploreTabExplore: 'hideExploreTabExploreHint',
   hideGrokExplain: 'hideGrokExplainHint',
   hideGrokImagine: 'hideGrokImagineHint',
 }
@@ -179,6 +181,7 @@ const CSS = `
 #xnote-panel main > div > .xnote-drill:not(:first-child, .xnote-drill + .xnote-drill) { position: relative; margin-top: 25px; }
 #xnote-panel main > div > .xnote-drill:not(:first-child, .xnote-drill + .xnote-drill)::before { content: ''; position: absolute; top: -13px; left: -4px; right: -4px; border-top: 1px solid var(--divider); }
 #xnote-panel main > div > h3:not(:first-child) { padding-top: 20px; }
+#xnote-panel section > h3 { margin: 12px -4px 0; padding: 20px 20px 4px; border-top: 1px solid var(--divider); }
 
 /* A setting: name and explanation on the left, the control on the right; no lines between. */
 #xnote-panel label { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; box-sizing: border-box; padding: 12px 16px; cursor: pointer; }
@@ -201,7 +204,7 @@ const CSS = `
 #xnote-panel .xnote-drill svg { color: var(--fg2); }
 /* A page's rows show behind its row, and all of them while searching. */
 #xnote-panel main:not(.xnote-searching) :is(.xnote-page, .xnote-page-title) { display: none; }
-#xnote-panel main.xnote-searching .xnote-drill { display: none; }
+#xnote-panel main.xnote-searching :is(.xnote-drill, section > h3) { display: none; }
 #xnote-panel main.xnote-searching :is(.xnote-backup, .xnote-miss) { display: none !important; }
 #xnote-panel main > .xnote-opened > :not(.xnote-open) { display: none !important; }
 #xnote-panel main > .xnote-opened > .xnote-open { display: block !important; }
@@ -508,6 +511,7 @@ function createPanel(store: Store, notice: HTMLElement, cache?: Cache) {
       const heading3 = section.title ? el('h3', t(section.title)) : null
       const box = el('section')
       box.append(...section.keys.map((key) => row(store, key, cache)))
+      if (section.part) box.children[section.keys.indexOf(section.part.from as never)]!.before(el('h3', t(section.part.title)))
       if (section.page && section.title) {
         // A row that opens the section as a page, with how many of its switches are on.
         const open = el('button')

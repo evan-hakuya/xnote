@@ -1,7 +1,7 @@
 import { BIRD_COMPOSE } from './classic-assets.ts'
 import { onPageChange } from './page.ts'
 import type { Settings, Store } from './settings.ts'
-import { type Action, action, COMPOSE, DOCK, icon, NAV, POST, QUOTE, SIDEBAR, TIMELINE_ITEM, VIEWS } from './x.ts'
+import { type Action, action, COMPOSE, DOCK, findRouter, icon, NAV, POST, QUOTE, SIDEBAR, TIMELINE_ITEM, VIEWS } from './x.ts'
 
 // The general switches. Features follow Control Panel for Twitter (MIT, Jonny Buchanan); the
 // marks are those of X's new front end, from x.ts (see docs/x-web.md).
@@ -52,7 +52,13 @@ const SIDE_FILTERS = ':has(a[href^="/search-advanced"])'
 // and has its own switch, so once shown it shows in full.
 const EXPLORE_ITEM = `html.xnote-explore-mix ${TIMELINE_ITEM}`
 const TREND = ':has(a[href*="src=trend_click"])' // a link, so trends are gone before the marks of filters.ts come
-const exploreTab = (name: string) => hide(`html.xnote-explore main [role="tab"][href="/explore/tabs/${name}"]`)
+const EXPLORE_LIST = 'html.xnote-explore-mix main:not(dialog *) section' // the settings window has a <main> too
+const exploreTab = (name: string) => `html.xnote-explore main [role="tab"][href="/explore/tabs/${name}"]`
+// The tabs after the first, in X's order.
+const OTHER_TABS = [
+  ['hideExploreTabTrending', 'trending'], ['hideExploreTabNews', 'news'],
+  ['hideExploreTabSports', 'sports'], ['hideExploreTabEntertainment', 'entertainment'],
+] as const
 
 const rules: Partial<Record<Switch, string>> = {
   hideGrokNav: navItem('a[href="/i/grok"]'),
@@ -140,10 +146,9 @@ svg > use[href="#icon-verified-premium-color"] { display: none; }`,
   hideQuotes: hide(`${QUOTE}:not(.xnote-share *)`, `${POST} div:has(> ${POST}:only-child):not([data-article-part] *, .xnote-share *)`),
   // In a thread card of the masonry, the posts after the first.
   hideThreadReplies: hide(`html.xnote-masonry ${TIMELINE_ITEM} > div > ${POST} ~ ${POST}`),
-  hideExploreTabTrending: exploreTab('trending'),
-  hideExploreTabNews: exploreTab('news'),
-  hideExploreTabSports: exploreTab('sports'),
-  hideExploreTabEntertainment: exploreTab('entertainment'),
+  // Its list too: skipExplore() below goes on to another tab, if one is left.
+  hideExploreTabExplore: hide(exploreTab('for_you'), EXPLORE_LIST),
+  ...Object.fromEntries(OTHER_TABS.map(([key, name]) => [key, hide(exploreTab(name))])),
   hideExploreTrends: hide(`${EXPLORE_ITEM}${TREND}`),
   hideExplorePeople: hide(`${EXPLORE_ITEM}[data-xnote~="suggest"]`),
   hideExploreOther: hide(`${EXPLORE_ITEM}:not(${TREND}, [data-xnote~="suggest"])`),
@@ -172,8 +177,8 @@ export const SIDE_PARTS: Switch[] = ['hideSideSearch', 'hideSidePremium', 'hideS
 // When every part is hidden, what held them goes too: a lone tab, a list that would keep
 // asking for more entries because none takes any space, and the sidebar's column.
 const together: [Switch[], string][] = [
-  [['hideExploreTabTrending', 'hideExploreTabNews', 'hideExploreTabSports', 'hideExploreTabEntertainment'], hide('html.xnote-explore main [data-top-chrome]:has([role="tablist"])')],
-  [['hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'], hide('html.xnote-explore-mix main:not(dialog *) section')], // the settings window has a <main> too
+  [OTHER_TABS.map(([key]) => key), hide('html.xnote-explore main [data-top-chrome]:has([role="tablist"])')],
+  [['hideExploreTrends', 'hideExplorePeople', 'hideExploreOther'], hide(EXPLORE_LIST)],
   // The main column takes the sidebar's place, as on a masonry page (masonry.ts).
   [SIDE_PARTS, `
 body > div:has(main ~ aside) { --x-main-column-width: 100% !important; }
@@ -208,6 +213,21 @@ export function installTweaks(store: Store) {
   onPageChange(() => {
     const root = document.documentElement.classList
     root.toggle('xnote-explore', location.pathname.startsWith('/explore'))
-    root.toggle('xnote-explore-mix', /^\/explore(\/tabs\/for_you)?\/?$/.test(location.pathname))
+    const mix = /^\/explore(\/tabs\/for_you)?\/?$/.test(location.pathname)
+    root.toggle('xnote-explore-mix', mix)
+    if (mix) skipExplore()
   })
+
+  // Explore opens on its first tab. With that one hidden, go on to the first tab that is not. The
+  // entry in the history is replaced, so Back does not land on the hidden tab and come here again.
+  let going = false
+  const skipExplore = () => {
+    const values = store.get()
+    if (going || !values.enabled || !values.hideExploreTabExplore) return
+    const next = OTHER_TABS.find(([key, name]) => !values[key] && document.querySelector(exploreTab(name)))
+    const router = next && findRouter()
+    if (!router) return
+    going = true
+    void router.navigate({ to: `/explore/tabs/${next[1]}`, replace: true }).finally(() => (going = false))
+  }
 }

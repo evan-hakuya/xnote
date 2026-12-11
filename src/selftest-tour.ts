@@ -399,5 +399,18 @@ export function interactions(store: Store): Check[] {
         return scrollY === 0 ? null : `at ${Math.round(scrollY)}px`
       },
     },
+    {
+      // The last check on Explore: it leaves the page on another tab.
+      name: 'Explore goes on to the first tab that is not hidden',
+      when: at('explore'),
+      switch: 'hideExploreTabExplore',
+      given: { hideExploreTabTrending: true },
+      slow: true,
+      run: async (on) => {
+        if (on) await until(() => location.pathname !== '/explore', 3000)
+        const wanted = on ? '/explore/tabs/news' : '/explore'
+        return location.pathname === wanted ? null : `at ${location.pathname}`
+      },
+    },
   ]
 }

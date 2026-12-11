@@ -96,7 +96,7 @@ export function viewerPane(viewer: Element) {
 export const VIEWER_MEDIA = ':scope > * > * > [tabindex="-1"]:not([aria-hidden="true"]) :is(img, video)'
 
 /** X's router (TanStack Router), from the props of a component near the root (private, checked). */
-export type Router = { navigate(options: { to: string; search?: (prev: object) => object; mask?: { to: string }; resetScroll?: boolean }): Promise<void>; history: { push(path: string): void } }
+export type Router = { navigate(options: { to: string; search?: (prev: object) => object; mask?: { to: string }; resetScroll?: boolean; replace?: boolean }): Promise<void>; history: { push(path: string): void } }
 export function findRouter(root: Node = document): Router | null {
   const key = Object.keys(root).find((name) => name.startsWith('__reactContainer$'))
   const queue = key ? [(root as any)[key]] : []

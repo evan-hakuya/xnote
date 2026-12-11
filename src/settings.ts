@@ -84,6 +84,7 @@ export const defaults = {
   menuNormalFont: true,
   monochromeFollow: true,
   premiumCheck: true,
+  hideExploreTabExplore: false,
   hideExploreTabTrending: true,
   hideExploreTabNews: true,
   hideExploreTabSports: true,
