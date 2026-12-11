@@ -108,7 +108,7 @@ const KEY = 'xnote:settings'
 /** The master switches of the settings window, which are no settings themselves: each sets these at once. */
 export const GROUPS = {
   hideGrok: ['hideGrokNav', 'hideGrokDock', 'hideGrokExplain', 'hideGrokImagine', 'hideGrokOffers'],
-  hideUpsells: ['hideSidePremium', 'hideSubscribeButton', 'hideVerifiedCallout', 'hideAnalyticsNav'],
+  hideUpsells: ['hidePremiumNav', 'hideSidePremium', 'hideSubscribeButton', 'hideVerifiedCallout', 'hideAnalyticsNav'],
 } as const
 // Switches of v0.5 and before that became several: their stored value goes to each of the new ones.
 const SPLIT: Record<string, readonly (keyof Settings)[]> = {
