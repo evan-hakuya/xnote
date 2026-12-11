@@ -24,6 +24,9 @@ const PAID_TICK =
 // A timeline entry that filters.ts marked with what it is.
 const entry = (kind: string) => `${TIMELINE_ITEM}[data-xnote~="${kind}"]`
 const marked = (kind: string) => hide(entry(kind))
+// "Who to follow" in a timeline, by its "Show more" link: X's server sends it with the page, some
+// 0.4 s before filters.ts can mark it.
+const PEOPLE = ':has(a[href^="/i/connect_people"])'
 const BLUE = 'var(--x-btn-brand, #1d9bf0)'
 // The slides of X's carousel of a post's media, when there are several.
 export const CAROUSEL = 'div:has(> div > div > div > a[data-engagement-action="media"]):has(> :nth-child(2))'
@@ -138,7 +141,7 @@ html ${FOLLOW}:hover { background-color: ${BLUE} !important; color: #fff !import
   premiumCheck: `svg:has(> use[href="#icon-verified-premium-color"]) { background-color: ${BLUE}; mask: ${mask(PAID_TICK)} center / contain no-repeat; }
 svg > use[href="#icon-verified-premium-color"] { display: none; }`,
   hideRetweets: marked('retweet'),
-  hideSuggested: marked('suggest'),
+  hideSuggested: hide(entry('suggest'), `${TIMELINE_ITEM}${PEOPLE}`),
   hidePrompts: marked('prompt'),
   hideMorePosts: marked('more'),
   hideUnavailableQuotes: marked('tombstone'),
@@ -150,8 +153,8 @@ svg > use[href="#icon-verified-premium-color"] { display: none; }`,
   hideExploreTabExplore: hide(exploreTab('for_you'), EXPLORE_LIST),
   ...Object.fromEntries(OTHER_TABS.map(([key, name]) => [key, hide(exploreTab(name))])),
   hideExploreTrends: hide(`${EXPLORE_ITEM}${TREND}`),
-  hideExplorePeople: hide(`${EXPLORE_ITEM}[data-xnote~="suggest"]`),
-  hideExploreOther: hide(`${EXPLORE_ITEM}:not(${TREND}, [data-xnote~="suggest"])`),
+  hideExplorePeople: hide(`${EXPLORE_ITEM}[data-xnote~="suggest"]`, `${EXPLORE_ITEM}${PEOPLE}`),
+  hideExploreOther: hide(`${EXPLORE_ITEM}:not(${TREND}, ${PEOPLE}, [data-xnote~="suggest"])`),
   // The labels get the page's base font size and the normal weight; the xnote entry is a copy, so it too.
   navNormalFont: `${NAV} span[data-label] { font-size: 1rem !important; font-weight: normal !important; }`,
   menuNormalFont: '[data-slot="xds-menu-item"] { font-weight: normal !important; }',
