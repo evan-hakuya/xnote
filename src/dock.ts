@@ -68,7 +68,8 @@ export function installDock(store: Store, resume: Resume) {
     const frame = document.createElement('div')
     frame.dataset.closed = '' // X sizes its closed windows to a 52px circle
     const element = document.createElement('button')
-    element.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`
+    // currentColor, as X's own icons: the theme sets the button's text colour.
+    element.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${icon}"/></svg>`
     element.setAttribute('aria-label', label)
     element.addEventListener('click', run)
     frame.append(element)
